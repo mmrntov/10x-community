@@ -1,8 +1,20 @@
+import { Route, Routes } from 'react-router'
+import { Layout } from './components/Layout'
+import { FeedPage } from './pages/FeedPage'
+import { NotFound } from './pages/NotFound'
+import { PostPage } from './pages/PostPage'
+import { ProfilePage } from './pages/ProfilePage'
+
+/** The screens and their addresses (specs/stage-1.md). */
 export default function App() {
   return (
-    <main className="mx-auto max-w-[640px] px-4 py-8">
-      <h1 className="text-2xl font-semibold">רשת 10x</h1>
-      <p className="mt-2 text-muted">המסכים ייבנו בשלבים הבאים.</p>
-    </main>
+    <Routes>
+      <Route element={<Layout />}>
+        <Route index element={<FeedPage />} />
+        <Route path="posts/:id" element={<PostPage />} />
+        <Route path="users/:id" element={<ProfilePage />} />
+        <Route path="*" element={<NotFound />} />
+      </Route>
+    </Routes>
   )
 }
