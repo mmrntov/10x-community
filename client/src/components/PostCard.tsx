@@ -26,8 +26,9 @@ export function PostCard({ post }: { post: PostView }) {
       </Link>
 
       <footer className="mt-3 flex items-center gap-1 border-t border-line pt-1 text-sm">
-        <button type="button" aria-pressed={post.likedByMe}
-          className="flex min-h-11 items-center gap-1.5 rounded-md px-2 font-medium hover:bg-paper aria-pressed:text-brand">
+        {/* Clicking a like comes with the bonus in feature/compose-and-like. Until then the button only shows the state. */}
+        <button type="button" aria-pressed={post.likedByMe} disabled aria-label={`לייק לפוסט של ${post.author.name}`}
+          className="flex min-h-11 items-center gap-1.5 rounded-md px-2 font-medium aria-pressed:text-brand">
           <svg viewBox="0 0 24 24" aria-hidden className="size-5" stroke="currentColor" strokeWidth="2"
             fill={post.likedByMe ? 'currentColor' : 'none'} strokeLinejoin="round">
             <path d="M12 20.5S3.5 15.6 3.5 9.4A4.6 4.6 0 0 1 12 7a4.6 4.6 0 0 1 8.5 2.4c0 6.2-8.5 11.1-8.5 11.1Z" />

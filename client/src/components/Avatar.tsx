@@ -8,7 +8,7 @@ export function Avatar({ user, size = 'size-10 text-base' }: { user: User; size?
   return (
     <span aria-hidden data-testid="avatar-letter"
       className={`${size} grid shrink-0 place-items-center rounded-full bg-brand font-semibold text-white`}>
-      {[...user.name][0]?.toUpperCase()}
+      {[...user.name.trim()][0]?.toUpperCase()}
     </span>
   )
 }

@@ -1,5 +1,8 @@
 import { screen, within } from '@testing-library/react'
 import { describe, expect, test } from 'vitest'
+import { render } from '@testing-library/react'
+import { MemoryRouter } from 'react-router'
+import { PostCard } from '../components/PostCard'
 import { formatTime } from '../components/TimeAgo'
 import { getFeed } from '../mocks/api'
 import { renderAt } from '../test/render'
@@ -33,8 +36,8 @@ describe('Feed', () => {
 
   test('shows my likes as pressed', () => {
     renderAt('/')
-    expect(within(cards()[0]).getByRole('button', { name: 'לייק' })).toHaveAttribute('aria-pressed', 'true')
-    expect(within(cards()[5]).getByRole('button', { name: 'לייק' })).toHaveAttribute('aria-pressed', 'false')
+    expect(within(cards()[0]).getByRole('button', { name: /^לייק לפוסט של אלכסנדרה/ })).toHaveAttribute('aria-pressed', 'true')
+    expect(within(cards()[5]).getByRole('button', { name: /^לייק לפוסט של/ })).toHaveAttribute('aria-pressed', 'false')
   })
 
   test('a user without a photo gets the first letter of their name (criterion 9)', () => {
@@ -50,8 +53,10 @@ describe('Feed', () => {
   })
 
   test('user text is shown as text, not as HTML', () => {
-    renderAt('/')
-    expect(document.querySelector('article script, article b')).toBeNull()
+    const post = { ...getFeed()[0], content: '<b>bold</b><img src=x onerror=alert(1)>' }
+    render(<MemoryRouter><PostCard post={post} /></MemoryRouter>)
+    expect(screen.getByText(post.content)).toBeInTheDocument()
+    expect(document.querySelector('article b, article img[src="x"]')).toBeNull()
   })
 })
 
