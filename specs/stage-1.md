@@ -151,7 +151,7 @@ flowchart TD
 
 - React, TypeScript, Vite ו-React Router, בתיקייה `client/`.
 - Tailwind CSS לעיצוב.
-- Node.js 22.22 ומעלה, כי זאת הגרסה ש-React Router דורש.
+- Node.js 24, שכתוב ב-`.nvmrc`. אפשר גם 22.22 ומעלה, כי זאת הגרסה ש-React Router דורש. אין תמיכה ב-23 וב-25, כי Vitest לא תומך בהם.
 - אין שרת ואין מסד נתונים.
 - הפעלה: `npm install`, ואז `npm run dev` בתוך `client/`.
 - בדיקה: `npm run check` מריץ בדיקת טיפוסים, lint ובדיקות.
