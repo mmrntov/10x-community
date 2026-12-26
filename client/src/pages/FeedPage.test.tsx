@@ -3,7 +3,7 @@ import { describe, expect, test } from 'vitest'
 import { render } from '@testing-library/react'
 import { MemoryRouter } from 'react-router'
 import { PostCard } from '../components/PostCard'
-import { formatTime } from '../components/TimeAgo'
+import { formatTime } from '../formatTime'
 import { getFeed } from '../mocks/api'
 import { renderAt } from '../test/render'
 

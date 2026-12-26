@@ -20,6 +20,12 @@ describe('post screen', () => {
     expect(within(first).getByText('לפני 10 דקות')).toBeInTheDocument()
   })
 
+  test('comments are text, and their direction follows the content', () => {
+    renderAt('/posts/p1')
+    const english = within(screen.getByRole('region', { name: 'תגובות' })).getAllByRole('listitem')[1]
+    expect(within(english).getByText('Same here, it caught a missing edge case.')).toHaveAttribute('dir', 'auto')
+  })
+
   test('a post without comments (criterion 9)', () => {
     renderAt('/posts/p6')
     expect(screen.getByText('עוד אין תגובות.')).toBeInTheDocument()
