@@ -1,5 +1,6 @@
 import { useParams } from 'react-router'
 import { Avatar } from '../components/Avatar'
+import { countText } from '../countText'
 import { PostCard } from '../components/PostCard'
 import { getUser, getUserPosts } from '../mocks/api'
 import type { User } from '../mocks/types'
@@ -20,9 +21,9 @@ function ProfileScreen({ user }: { user: User }) {
         <Avatar user={user} size="size-20 text-3xl" />
         <div className="min-w-0">
           <h1 className="text-2xl font-semibold wrap-anywhere"><bdi>{user.name}</bdi></h1>
-          {user.bio && <p dir="auto" className="mt-1 leading-relaxed wrap-anywhere">{user.bio}</p>}
+          {user.bio && <p data-testid="bio" dir="auto" className="mt-1 leading-relaxed wrap-anywhere">{user.bio}</p>}
           <p data-testid="post-count" className="mt-1 text-sm text-muted">
-            {posts.length === 1 ? 'פוסט אחד' : `${posts.length} פוסטים`}
+            {countText(posts.length, 'פוסט אחד', 'פוסטים')}
           </p>
         </div>
       </section>

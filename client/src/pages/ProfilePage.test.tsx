@@ -9,7 +9,7 @@ describe('profile screen', () => {
     expect(screen.getByText('מפתחת Frontend, לומדת לבנות עם AI.')).toBeInTheDocument()
     expect(screen.getByTestId('post-count')).toHaveTextContent('3 פוסטים')
     const cards = screen.getAllByRole('article')
-    expect(cards.map((card) => card.textContent?.slice(0, 40))).toHaveLength(3)
+    expect(cards).toHaveLength(3)
     expect(cards[0]).toHaveTextContent('שלושה דברים שלמדתי השבוע')
     expect(cards[2]).toHaveTextContent('שלום לכולם, אני דנה')
   })
@@ -25,7 +25,7 @@ describe('profile screen', () => {
     renderAt('/users/u3')
     const profile = screen.getByRole('heading', { level: 1 }).closest('section')!
     expect(profile.querySelector('[data-testid="avatar-letter"]')).toHaveTextContent('N')
-    expect(profile.querySelectorAll('p')).toHaveLength(1)
+    expect(screen.queryByTestId('bio')).toBeNull()
   })
 
   test('from a profile you can reach a post (criterion 3)', () => {
