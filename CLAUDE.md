@@ -10,21 +10,29 @@
 
 מומלץ Node.js 24, הגרסה שכתובה ב-`.nvmrc`. אפשר גם 22.22 ומעלה.
 
-```
-cd client
-npm install
-npm run dev
-```
+**פעם ראשונה:**
+1. ב-`server/`: מעתיקים את `.env.example` ל-`.env`, ומדביקים ב-`DATABASE_URL` את ה-connection string מ-Neon.
+2. ב-`server/`: `npm install`, ואז `npm run db:migrate` ו-`npm run db:seed`.
+3. ב-`client/`: `npm install`.
 
-האתר נפתח בכתובת http://localhost:5173
+**כל פעם**, בשני טרמינלים:
+- ב-`server/`: `npm run dev`. השרת עולה בכתובת http://localhost:3000
+- ב-`client/`: `npm run dev`. האתר נפתח בכתובת http://localhost:5173
 
-בדיקות: `npm run check` בתוך `client/`. הפקודה מריצה בדיקת טיפוסים, lint ובדיקות.
+**בדיקות:** `npm run check` ב-`client/` וב-`server/`. הפקודה מריצה בדיקת טיפוסים, lint ובדיקות. הבדיקות של השרת דורשות מסד נתונים שה-seed כבר רץ עליו.
 
 ## מבנה המאגר
 
 - `client/`: ה-Frontend, ב-React, TypeScript ו-Vite.
+- `server/`: ה-Backend, ב-Express ו-TypeScript, עם Prisma.
 - `specs/`: קובצי האפיון.
 - `.claude/agents/code-reviewer.md`: ה-subagent לסקירת קוד.
+
+## סודות
+
+- connection string, סיסמאות ומפתחות נשמרים רק ב-`server/.env`, שרשום ב-`.gitignore`.
+- ב-`server/.env.example` נשמרים רק שמות המשתנים, בלי ערכים.
+- אסור להדפיס סוד בצ'אט, ב-commit או ביומן של השרת. אם סוד נכנס למאגר, מחליפים אותו מיד, כי הוא נשאר בהיסטוריה.
 
 ## מחזור העבודה לכל feature או תיקון
 
