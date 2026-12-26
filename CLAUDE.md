@@ -11,15 +11,30 @@
 מומלץ Node.js 24, הגרסה שכתובה ב-`.nvmrc`. אפשר גם 22.22 ומעלה.
 
 **פעם ראשונה:**
-1. ב-`server/`: מעתיקים את `.env.example` ל-`.env`, ומדביקים ב-`DATABASE_URL` את ה-connection string מ-Neon.
+1. ב-`server/`: מעתיקים את `.env.example` ל-`.env`, וממלאים:
+   - `DATABASE_URL`: ה-connection string מ-Neon.
+   - `JWT_SECRET`: ערך אקראי מהפקודה `node -e "console.log(require('node:crypto').randomBytes(32).toString('base64'))"`. מריצים אותה בטרמינל שלכם, לא דרך Claude, כדי שהסוד לא יודפס בצ'אט.
+   - `GOOGLE_CLIENT_ID`: ה-Client ID מ-Google Cloud. אפשר להשאיר ריק, ואז אין התחברות עם Google.
+   - `SEED_PASSWORD`: סיסמה של 8 תווים לפחות למשתמשי הדוגמה. בשרת האמיתי לא מגדירים אותה.
 2. ב-`server/`: `npm install`, ואז `npm run db:migrate` ו-`npm run db:seed`.
-3. ב-`client/`: `npm install`.
+3. ב-`client/`: `npm install`. מעתיקים את `.env.example` ל-`.env`, ומדביקים ב-`VITE_GOOGLE_CLIENT_ID` את אותו Client ID.
+4. ב-`server/`: `npm run invite:create -- --uses 15 --days 30` יוצר קוד הזמנה להרשמה.
 
 **כל פעם**, בשני טרמינלים:
 - ב-`server/`: `npm run dev`. השרת עולה בכתובת http://localhost:3000
 - ב-`client/`: `npm run dev`. האתר נפתח בכתובת http://localhost:5173
 
 **בדיקות:** `npm run check` ב-`client/` וב-`server/`. הפקודה מריצה בדיקת טיפוסים, lint ובדיקות. הבדיקות של השרת דורשות מסד נתונים שה-seed כבר רץ עליו.
+
+## הרשאות
+
+- כל endpoint חוץ מהרשמה והתחברות דורש JWT בכותרת `Authorization: Bearer`. בלי token תקין: 401.
+- זהות המשתמש נקבעת רק מה-token. השרת לא מקבל מזהה משתמש מהבקשה.
+- פוסט עורך ומוחק רק מי שכתב אותו. תגובה מוחקים כותב התגובה או כותב הפוסט. פרופיל עורך רק המשתמש עצמו. משתמש מזוהה שאסור לו: 403.
+- כל endpoint חדש נכנס לטבלת ההרשאות באפיון של השלב, ומקבל בדיקה אוטומטית לאורח ולחבר אחר.
+- ה-token נשמר בדפדפן רק ב-sessionStorage, ונשלח רק בכותרת. לא ב-cookie ולא בכתובת.
+- סיסמאות נשמרות רק כ-hash של Argon2id. סיסמה ו-hash לא נשלחים באף תשובה. ה-token נשלח רק בתשובות של ההתחברות ושל שינוי הסיסמה. סיסמה, hash ו-token לא נרשמים ביומן.
+- בבדיקות משתמשים רק בכתובות דואר ובסיסמאות בדויות.
 
 ## מבנה המאגר
 
@@ -30,8 +45,8 @@
 
 ## סודות
 
-- connection string, סיסמאות ומפתחות נשמרים רק ב-`server/.env`, שרשום ב-`.gitignore`.
-- ב-`server/.env.example` נשמרים רק שמות המשתנים, בלי ערכים.
+- connection string, סיסמאות ומפתחות נשמרים רק ב-`server/.env`, שרשום ב-`.gitignore`. גם `client/.env` לא נכנס ל-Git, ויש בו רק משתנים שאינם סוד.
+- בקובצי `.env.example` נשמרים רק שמות המשתנים, בלי ערכים.
 - אסור להדפיס סוד בצ'אט, ב-commit או ביומן של השרת. אם סוד נכנס למאגר, מחליפים אותו מיד, כי הוא נשאר בהיסטוריה.
 
 ## מחזור העבודה לכל feature או תיקון
