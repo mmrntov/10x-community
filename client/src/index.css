@@ -1,0 +1,21 @@
+@import "tailwindcss";
+@import "@fontsource-variable/rubik";
+
+@theme {
+  --font-sans: "Rubik Variable", system-ui, sans-serif;
+  --color-paper: #f3f5f4;
+  --color-card: #ffffff;
+  --color-ink: #13201e;
+  --color-muted: #566461;
+  --color-line: #cfd7d5;
+  --color-brand: #0b6b5d;
+  --color-brand-dark: #07493f;
+  --color-spark: #ffb627;
+  --color-danger: #b3261e;
+}
+
+@layer base {
+  body { @apply bg-paper font-sans text-ink antialiased; }
+  button { cursor: pointer; }
+  :focus-visible { outline: 3px solid var(--color-spark); outline-offset: 2px; }
+}
