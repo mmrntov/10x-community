@@ -1,7 +1,7 @@
-import type { User } from '../mocks/types'
+import type { Author } from '../api/types'
 
 /** A user's photo, or the first letter of their name when there is none. */
-export function Avatar({ user, size = 'size-10 text-base' }: { user: User; size?: string }) {
+export function Avatar({ user, size = 'size-10 text-base' }: { user: Author; size?: string }) {
   if (user.avatarUrl) {
     return <img src={user.avatarUrl} alt="" className={`${size} shrink-0 rounded-full object-cover`} />
   }

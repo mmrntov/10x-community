@@ -1,25 +1,32 @@
 import { Link, useParams } from 'react-router'
+import { getComments, getPost } from '../api/client'
+import type { Comment, Post } from '../api/types'
+import { useLoad } from '../api/useLoad'
 import { CommentItem } from '../components/CommentItem'
+import { LoadStatus } from '../components/LoadStatus'
 import { PostCard } from '../components/PostCard'
-import { getComments, getPost, useMockData } from '../mocks/api'
-import type { PostView } from '../mocks/types'
 import { useTitle } from '../useTitle'
-import { NotFound } from './NotFound'
+
+type Data = { post: Post; comments: Comment[] }
+// A late answer (e.g. a like) for another post, after moving between posts, must not replace this one.
 
 export function PostPage() {
-  useMockData()
-  const post = getPost(useParams().id ?? '')
-  return post ? <PostScreen post={post} /> : <NotFound />
+  const id = useParams().id ?? ''
+  const { state, update, retry } = useLoad(id, async (): Promise<Data> => {
+    const [post, comments] = await Promise.all([getPost(id), getComments(id)])
+    return { post, comments }
+  })
+  if (state.status !== 'ready') return <LoadStatus state={state} retry={retry} />
+  return <PostScreen {...state.data} onChange={(post) => update((data) => (data.post.id === post.id ? { ...data, post } : data))} />
 }
 
-function PostScreen({ post }: { post: PostView }) {
+function PostScreen({ post, comments, onChange }: Data & { onChange: (post: Post) => void }) {
   useTitle(`פוסט של ${post.author.name}`)
-  const comments = getComments(post.id)
   return (
     <>
       <Link to="/" className="mb-2 inline-flex min-h-11 items-center font-medium text-brand underline underline-offset-4">חזרה ל-Feed</Link>
       <h1 className="sr-only">פוסט של <bdi>{post.author.name}</bdi></h1>
-      <PostCard post={post} />
+      <PostCard post={post} onChange={onChange} />
       <section aria-labelledby="comments-title" className="mt-6">
         <h2 id="comments-title" className="mb-2 text-lg font-semibold">תגובות</h2>
         {comments.length === 0 ? (

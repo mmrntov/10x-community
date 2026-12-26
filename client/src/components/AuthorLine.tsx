@@ -1,10 +1,10 @@
 import { Link } from 'react-router'
-import type { User } from '../mocks/types'
+import type { Author } from '../api/types'
 import { Avatar } from './Avatar'
 import { TimeAgo } from './TimeAgo'
 
 /** Photo, name (both link to the profile) and time. Used by posts and comments. */
-export function AuthorLine({ author, date, children }: { author: User; date: Date; children?: React.ReactNode }) {
+export function AuthorLine({ author, date, children }: { author: Author; date: Date; children?: React.ReactNode }) {
   const profileUrl = `/users/${author.id}`
   return (
     <div className="flex items-start gap-3">

@@ -1,7 +1,7 @@
-import type { CommentView } from '../mocks/types'
+import type { Comment } from '../api/types'
 import { AuthorLine } from './AuthorLine'
 
-export function CommentItem({ comment }: { comment: CommentView }) {
+export function CommentItem({ comment }: { comment: Comment }) {
   return (
     <li className="py-3">
       <AuthorLine author={comment.author} date={comment.createdAt}>
