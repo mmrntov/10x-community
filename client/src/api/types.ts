@@ -2,6 +2,9 @@
 export type Author = { id: string; name: string; avatarUrl: string | null }
 export type User = Author & { bio: string | null }
 export type Profile = User & { postCount: number }
+/** The signed-in user, with details only they see. */
+export type Me = User & { email: string | null; hasPassword: boolean }
+export type AuthResult = { token: string; user: Me }
 
 export type Post = {
   id: string

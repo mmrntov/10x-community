@@ -1,15 +1,18 @@
 import '@testing-library/jest-dom/vitest'
 import { cleanup } from '@testing-library/react'
 import { afterEach, beforeEach, vi } from 'vitest'
-import { fakeFetch, server } from './fixtures'
+import { TOKEN_KEY } from '../api/token'
+import { fakeFetch, server, START_TOKEN } from './fixtures'
 
-// Screens talk to a fake server in tests (specs/stage-2.md).
+// Screens talk to a fake server in tests (specs/stage-2.md), and start signed in as דנה לוי (specs/stage-3.md).
 beforeEach(() => {
   vi.stubGlobal('fetch', fakeFetch)
+  sessionStorage.setItem(TOKEN_KEY, START_TOKEN)
 })
 
 afterEach(() => {
   cleanup()
   server.reset()
+  sessionStorage.clear()
   vi.unstubAllGlobals()
 })

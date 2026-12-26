@@ -1,8 +1,25 @@
 import { createContext, useContext } from 'react'
-import type { User } from './types'
+import type { Me } from './types'
 
-type MeContext = { me: User | null; failed: boolean; retry: () => void }
-export const MeContext = createContext<MeContext>({ me: null, failed: false, retry: () => {} })
+export type SessionStatus = 'checking' | 'signedOut' | 'error' | 'signedIn'
 
-/** The current user, or null until the server has answered. */
+export type Session = {
+  status: SessionStatus
+  /** The signed-in user, or null while checking or when signed out. */
+  me: Me | null
+  /** The server stopped accepting the token: sign-in shows "פג תוקף ההתחברות". */
+  expired?: boolean
+  signIn: (token: string, user: Me) => void
+  signOut: () => Promise<void>
+  retry: () => void
+}
+
+export const MeContext = createContext<Session>({
+  status: 'signedOut',
+  me: null,
+  signIn: () => {},
+  signOut: async () => {},
+  retry: () => {},
+})
+
 export const useMe = () => useContext(MeContext)

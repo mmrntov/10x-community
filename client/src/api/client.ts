@@ -1,5 +1,6 @@
 // The only place screens get data from: every call goes to the server under /api (specs/stage-2.md).
-import type { Comment, LikeState, Page, Post, Profile, User } from './types'
+import { clearToken, getToken, sessionExpired } from './token'
+import type { AuthResult, Comment, LikeState, Me, Page, Post, Profile } from './types'
 
 export const MAX_POST_LENGTH = 2000
 export const MAX_COMMENT_LENGTH = 1000
@@ -18,10 +19,15 @@ export class ApiError extends Error {
 
 async function request<T>(method: string, path: string, body?: unknown): Promise<T> {
   let response: Response
+  const token = getToken()
   try {
+    const headers: Record<string, string> = {}
+    if (body !== undefined) headers['content-type'] = 'application/json'
+    // The token goes only in this header: never in the address, never in a cookie.
+    if (token) headers.authorization = `Bearer ${token}`
     response = await fetch(`/api${path}`, {
       method,
-      headers: body === undefined ? undefined : { 'content-type': 'application/json' },
+      headers,
       body: body === undefined ? undefined : JSON.stringify(body),
     })
   } catch {
@@ -32,6 +38,12 @@ async function request<T>(method: string, path: string, body?: unknown): Promise
   if (!response.ok || data === null) {
     // When the server is down, the dev proxy answers by itself, without our error shape.
     const error = data?.error
+    // The token expired or was cancelled: forget it and go to sign-in. Failed sign-ins use another code.
+    // Only when the token sent is still the one in use: a late answer must not sign out a newer sign-in.
+    if (response.status === 401 && error?.code === 'unauthorized' && !path.startsWith('/auth/') && token && getToken() === token) {
+      clearToken()
+      sessionExpired()
+    }
     throw new ApiError(response.status, error?.code ?? 'server_error', error?.message ?? GENERIC_MESSAGE)
   }
   return data as T
@@ -50,7 +62,12 @@ const toPostPage = (page: Page<Raw<Post>>): Page<Post> => ({ ...page, items: pag
 const id = (value: string) => encodeURIComponent(value)
 const withCursor = (cursor?: string | null) => (cursor ? `?cursor=${encodeURIComponent(cursor)}` : '')
 
-export const getMe = () => request<User>('GET', '/me')
+export const getMe = () => request<Me>('GET', '/me')
+
+export type Registration = { name: string; email: string; password: string; inviteCode: string }
+export const register = (details: Registration) => request<AuthResult>('POST', '/auth/register', details)
+export const login = (email: string, password: string) => request<AuthResult>('POST', '/auth/login', { email, password })
+export const logout = () => request<void>('POST', '/auth/logout')
 export const getUser = (userId: string) => request<Profile>('GET', `/users/${id(userId)}`)
 export const getUserPosts = async (userId: string, cursor?: string | null) =>
   toPostPage(await request('GET', `/users/${id(userId)}/posts${withCursor(cursor)}`))
