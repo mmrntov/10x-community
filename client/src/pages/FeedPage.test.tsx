@@ -60,7 +60,7 @@ describe('Feed', () => {
 
   test('user text is shown as text, not as HTML', async () => {
     const post = { ...(await getFeed()).items[0], content: '<b>bold</b><img src=x onerror=alert(1)>' }
-    render(<MemoryRouter><PostCard post={post} onChange={() => {}} /></MemoryRouter>)
+    render(<MemoryRouter><PostCard post={post} onChange={() => {}} onDeleted={() => {}} /></MemoryRouter>)
     expect(screen.getByText(post.content)).toBeInTheDocument()
     expect(document.querySelector('article b, article img[src="x"]')).toBeNull()
   })

@@ -1,29 +1,31 @@
 import { useParams } from 'react-router'
 import { getUser, getUserPosts } from '../api/client'
-import { replacePost } from '../api/replacePost'
-import type { Post, Profile } from '../api/types'
+import type { Page, Post, Profile } from '../api/types'
 import { useLoad } from '../api/useLoad'
 import { Avatar } from '../components/Avatar'
 import { LoadStatus } from '../components/LoadStatus'
-import { PostCard } from '../components/PostCard'
+import { PostList } from '../components/PostList'
 import { countText } from '../countText'
 import { useTitle } from '../useTitle'
 
-type Data = { user: Profile; posts: Post[] }
+type Data = { user: Profile; page: Page<Post> }
 
 export function ProfilePage() {
   const id = useParams().id ?? ''
   const { state, update, retry } = useLoad(id, async (): Promise<Data> => {
     const [user, page] = await Promise.all([getUser(id), getUserPosts(id)])
-    return { user, posts: page.items }
+    return { user, page }
   })
   if (state.status !== 'ready') return <LoadStatus state={state} retry={retry} />
-  const onChange = (post: Post) => update((data) => ({ ...data, posts: replacePost(data.posts, post) }))
-  return <ProfileScreen {...state.data} onChange={onChange} />
+  return <ProfileScreen {...state.data} update={update} />
 }
 
-function ProfileScreen({ user, posts, onChange }: Data & { onChange: (post: Post) => void }) {
+function ProfileScreen({ user, page, update }: Data & { update: (change: (data: Data) => Data) => void }) {
   useTitle(user.name)
+  // A late answer (a next page, a delete) after moving to another profile must not change that one.
+  const change = (apply: (data: Data) => Data) => update((data) => (data.user.id === user.id ? apply(data) : data))
+  const setPage = (next: (page: Page<Post>) => Page<Post>) => change((data) => ({ ...data, page: next(data.page) }))
+  const onDeleted = () => change((data) => ({ ...data, user: { ...data.user, postCount: data.user.postCount - 1 } }))
   return (
     <>
       <section className="mb-6 flex items-center gap-4 rounded-xl bg-card p-4">
@@ -37,13 +39,7 @@ function ProfileScreen({ user, posts, onChange }: Data & { onChange: (post: Post
         </div>
       </section>
       <h2 className="mb-3 text-lg font-semibold">פוסטים</h2>
-      {posts.length === 0 ? (
-        <p className="py-6 text-center text-muted">עוד אין פוסטים.</p>
-      ) : (
-        <div className="space-y-4">
-          {posts.map((post) => <PostCard key={post.id} post={post} onChange={onChange} />)}
-        </div>
-      )}
+      <PostList page={page} setPage={setPage} loadMore={(cursor) => getUserPosts(user.id, cursor)} onDeleted={onDeleted} />
     </>
   )
 }

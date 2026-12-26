@@ -1,19 +1,39 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router'
-import { likePost, unlikePost } from '../api/client'
+import { deletePost, likePost, MAX_POST_LENGTH, unlikePost, updatePost } from '../api/client'
+import { useMe } from '../api/meContext'
 import type { Post } from '../api/types'
 import { countText } from '../countText'
+import { errorMessage } from '../errorMessage'
 import { AuthorLine } from './AuthorLine'
+import { TextForm } from './TextForm'
 
-type Props = { post: Post; onChange: (post: Post) => void }
+type Props = { post: Post; onChange: (post: Post) => void; onDeleted: (post: Post) => void }
+type Mode = 'view' | 'edit' | 'confirm-delete'
 
-/** One post: author, time, content, likes and comments (specs/stage-1.md, "Feed"). */
-export function PostCard({ post, onChange }: Props) {
+const smallButton = 'min-h-11 rounded-md px-3 font-medium hover:bg-paper disabled:opacity-60'
+
+/** One post: author, time, content, likes and comments. The author can also edit and delete it (specs/stage-2.md). */
+export function PostCard({ post, onChange, onDeleted }: Props) {
   const postUrl = `/posts/${post.id}`
+  const { me } = useMe()
+  const mine = me?.id === post.author.id
+  const [mode, setMode] = useState<Mode>('view')
   const [error, setError] = useState<string | null>(null)
   const [sending, setSending] = useState(false)
+  const editButton = useRef<HTMLButtonElement>(null)
+  const deleteButton = useRef<HTMLButtonElement>(null)
+  const confirmButton = useRef<HTMLButtonElement>(null)
+  const previous = useRef<Mode>('view')
 
-  // The count changes at once. If the server fails, it goes back and a message shows (specs/stage-2.md).
+  // Keyboard and screen reader users keep their place: back to the button that opened the form or the question.
+  useEffect(() => {
+    if (mode === 'view' && previous.current === 'edit') editButton.current?.focus()
+    if (mode === 'view' && previous.current === 'confirm-delete') deleteButton.current?.focus()
+    previous.current = mode
+  }, [mode])
+
+  // The count changes at once. If the server fails, it goes back and a message shows.
   async function toggleLike() {
     if (sending) return
     const before = post
@@ -22,25 +42,68 @@ export function PostCard({ post, onChange }: Props) {
     setSending(true)
     onChange({ ...post, likedByMe: liked, likeCount: post.likeCount + (liked ? 1 : -1) })
     try {
-      const state = await (liked ? likePost(post.id) : unlikePost(post.id))
-      onChange({ ...before, ...state })
+      onChange({ ...before, ...(await (liked ? likePost(post.id) : unlikePost(post.id))) })
     } catch (failure) {
       onChange(before)
-      setError(failure instanceof Error ? failure.message : 'משהו השתבש. נסה שוב.')
+      setError(errorMessage(failure))
     } finally {
       setSending(false)
     }
   }
 
+  async function remove() {
+    setError(null)
+    setSending(true)
+    try {
+      await deletePost(post.id)
+      onDeleted(post)
+    } catch (failure) {
+      setError(errorMessage(failure))
+      setSending(false)
+      // The button was disabled while sending; give the focus back so the user can try again.
+      requestAnimationFrame(() => confirmButton.current?.focus())
+    }
+  }
+
   return (
     <article className="rounded-xl bg-card p-4">
-      <header>
-        <AuthorLine author={post.author} date={post.createdAt} />
+      <header className="flex items-start gap-2">
+        <div className="min-w-0 flex-1">
+          <AuthorLine author={post.author} date={post.createdAt} edited={post.updatedAt > post.createdAt} />
+        </div>
+        {mine && mode === 'view' && (
+          <div className="flex shrink-0 text-sm">
+            <button ref={editButton} type="button" className={smallButton} onClick={() => { setError(null); setMode('edit') }}>עריכה</button>
+            <button ref={deleteButton} type="button" className={`${smallButton} text-danger`} onClick={() => { setError(null); setMode('confirm-delete') }}>מחיקה</button>
+          </div>
+        )}
       </header>
 
-      <Link to={postUrl} className="mt-3 flex min-h-11 items-center">
-        <p dir="auto" className="whitespace-pre-wrap leading-relaxed wrap-anywhere">{post.content}</p>
-      </Link>
+      {mode === 'edit' ? (
+        <TextForm label="עריכת הפוסט" hideLabel max={MAX_POST_LENGTH} rows={4} initialText={post.content} submitLabel="שמירה" autoFocus
+          className="mt-3" onCancel={() => setMode('view')}
+          onSubmit={async (text) => {
+            // Saving the same text changes nothing, so no request and no "(נערך)".
+            if (text.trim() !== post.content) onChange(await updatePost(post.id, text))
+            setMode('view')
+          }} />
+      ) : (
+        <Link to={postUrl} className="mt-3 flex min-h-11 items-center">
+          <p dir="auto" className="whitespace-pre-wrap leading-relaxed wrap-anywhere">{post.content}</p>
+        </Link>
+      )}
+
+      {mode === 'confirm-delete' && (
+        <div role="group" aria-label="אישור מחיקה" className="mt-3 rounded-lg border border-danger/40 p-3">
+          <p className="mb-2 font-medium">למחוק את הפוסט? גם התגובות והלייקים שלו יימחקו.</p>
+          <div className="flex gap-2">
+            <button ref={confirmButton} type="button" disabled={sending} onClick={remove}
+              className="min-h-11 rounded-lg bg-danger px-5 font-medium text-white disabled:opacity-60">מחיקה</button>
+            <button type="button" autoFocus disabled={sending} onClick={() => { setError(null); setMode('view') }} className={smallButton}>ביטול</button>
+          </div>
+          {error && <p role="alert" className="mt-2 text-sm font-medium text-danger">{error}</p>}
+        </div>
+      )}
 
       <footer className="mt-3 flex items-center gap-1 border-t border-line pt-1 text-sm">
         <button type="button" aria-pressed={post.likedByMe} aria-label={`לייק לפוסט של ${post.author.name}`} onClick={toggleLike}
@@ -56,7 +119,7 @@ export function PostCard({ post, onChange }: Props) {
           {countText(post.commentCount, 'תגובה אחת', 'תגובות')}
         </Link>
       </footer>
-      {error && <p role="alert" className="text-sm font-medium text-danger">{error}</p>}
+      {error && mode !== 'confirm-delete' && <p role="alert" className="text-sm font-medium text-danger">{error}</p>}
     </article>
   )
 }
