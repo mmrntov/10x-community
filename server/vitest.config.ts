@@ -5,5 +5,5 @@ import { defineConfig } from 'vitest/config'
 if (existsSync('.env')) process.loadEnvFile('.env')
 
 export default defineConfig({
-  test: { include: ['test/**/*.test.ts'] },
+  test: { include: ['test/**/*.test.ts'], setupFiles: ['test/setup.ts'] },
 })

@@ -1,8 +1,10 @@
 import express from 'express'
 import request from 'supertest'
-import { describe, expect, test, vi } from 'vitest'
+import { afterAll, describe, expect, test, vi } from 'vitest'
+import { prisma } from '../src/db.ts'
 import { createApp } from '../src/app.ts'
 import { HttpError } from '../src/errors.ts'
+import { as, DANA } from './helpers.ts'
 
 const router = express.Router()
 router.get('/test/forbidden', () => {
@@ -15,11 +17,18 @@ router.get('/test/crash', () => {
 router.post('/test/echo', (request, response) => {
   response.json(request.body)
 })
-const app = createApp([router])
+const app = createApp({ publicRouters: [router] })
+afterAll(() => prisma.$disconnect())
 
 describe('errors (specs/stage-2.md)', () => {
-  test('an unknown address returns 404 not_found', async () => {
+  test('an unknown address without a token returns 401: the token is checked first', async () => {
     const response = await request(app).get('/api/nothing-here')
+    expect(response.status).toBe(401)
+    expect(response.body).toEqual({ error: { code: 'unauthorized', message: 'צריך להתחבר.' } })
+  })
+
+  test('an unknown address with a token returns 404 not_found', async () => {
+    const response = await (await as(DANA)).get('/api/nothing-here')
     expect(response.status).toBe(404)
     expect(response.body).toEqual({ error: { code: 'not_found', message: 'לא נמצא.' } })
   })

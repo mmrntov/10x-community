@@ -9,14 +9,41 @@ datasource db {
 }
 
 model User {
-  id        String    @id
-  name      String    @db.VarChar(60)
-  avatarUrl String?
-  bio       String?   @db.VarChar(300)
-  createdAt DateTime  @default(now())
-  posts     Post[]
-  comments  Comment[]
-  likes     Like[]
+  id           String      @id @default(uuid())
+  name         String      @db.VarChar(60)
+  avatarUrl    String?     @db.VarChar(500)
+  bio          String?     @db.VarChar(300)
+  createdAt    DateTime    @default(now())
+  // Stage 3 (specs/stage-3.md). Password users have email + passwordHash; Google users have googleSub.
+  email        String?     @unique @db.VarChar(254)
+  passwordHash String?
+  googleSub    String?     @unique
+  googleEmail  String?
+  // Raised on every password change; tokens with another version are rejected.
+  tokenVersion Int         @default(0)
+  inviteCodeId String?
+  inviteCode   InviteCode? @relation(fields: [inviteCodeId], references: [id], onDelete: Restrict)
+  posts        Post[]
+  comments     Comment[]
+  likes        Like[]
+}
+
+model InviteCode {
+  id        String   @id @default(uuid())
+  // Stored without dashes, in capitals: "ZJ4V8BHBGXDD". Shown as "ZJ4V-8BHB-GXDD".
+  code      String   @unique @db.VarChar(32)
+  maxUses   Int
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+  users     User[]
+}
+
+/// Tokens cancelled on logout, kept until they would have expired anyway.
+model RevokedToken {
+  jti       String   @id
+  expiresAt DateTime
+
+  @@index([expiresAt])
 }
 
 model Post {
