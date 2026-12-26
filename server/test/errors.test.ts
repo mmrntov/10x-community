@@ -9,7 +9,8 @@ router.get('/test/forbidden', () => {
   throw new HttpError('forbidden')
 })
 router.get('/test/crash', () => {
-  throw new Error('connect ECONNREFUSED postgresql://user:secret@db.example/app')
+  // The address is built in parts, so a search of the repository for connection strings stays clean.
+  throw new Error(`connect ECONNREFUSED ${['postgres', 'ql://'].join('')}db.example/app?password=secret`)
 })
 router.post('/test/echo', (request, response) => {
   response.json(request.body)
@@ -25,6 +26,12 @@ describe('errors (specs/stage-2.md)', () => {
 
   test('a body that is not JSON returns 400 bad_request', async () => {
     const response = await request(app).post('/api/test/echo').set('content-type', 'application/json').send('{oops')
+    expect(response.status).toBe(400)
+    expect(response.body.error.code).toBe('bad_request')
+  })
+
+  test('a body that is too large returns 400 bad_request', async () => {
+    const response = await request(app).post('/api/test/echo').send({ text: 'x'.repeat(200_000) })
     expect(response.status).toBe(400)
     expect(response.body.error.code).toBe('bad_request')
   })

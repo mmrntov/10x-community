@@ -36,11 +36,13 @@ export const unknownRoute: RequestHandler = () => {
 }
 
 /** Every error leaves the server in the same shape. Internal details go to the server log only. */
-export const errorHandler: ErrorRequestHandler = (error, _request, response, _next) => {
+export const errorHandler: ErrorRequestHandler = (error, _request, response, next) => {
+  if (response.headersSent) return next(error)
   let known: HttpError
   if (error instanceof HttpError) {
     known = error
-  } else if (error?.type === 'entity.parse.failed') {
+  } else if (typeof error?.type === 'string' && error.status >= 400 && error.status < 500) {
+    // Problems reading the body (not JSON, too large, unknown charset) are the request's fault.
     known = new HttpError('bad_request')
   } else {
     console.error(error)
