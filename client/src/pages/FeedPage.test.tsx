@@ -95,13 +95,13 @@ describe('loading and errors (specs/stage-2.md)', () => {
     expect(await screen.findByRole('link', { name: 'הפרופיל שלי' })).toHaveAttribute('href', '/users/u1')
   })
 
-  test('if only GET /api/me failed, moving to another screen asks again', async () => {
+  test('if checking who is signed in fails, an error with a working retry', async () => {
     server.failNext('GET', /^\/api\/me$/)
     renderAt('/')
-    await loaded()
-    expect(screen.queryByRole('link', { name: 'הפרופיל שלי' })).toBeNull()
-    await userEvent.click(within(cards()[0]).getByTestId('comment-count'))
-    expect(await screen.findByRole('link', { name: 'הפרופיל שלי' })).toHaveAttribute('href', '/users/u1')
+    expect(await screen.findByText('לא הצלחנו לטעון. בדקו שהשרת פועל.')).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'ניסיון נוסף' }))
+    expect(await loaded()).toHaveLength(12)
+    expect(screen.getByRole('link', { name: 'הפרופיל שלי' })).toHaveAttribute('href', '/users/u1')
   })
 
   test('the browser never sends a user id', async () => {

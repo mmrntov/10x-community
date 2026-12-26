@@ -6,7 +6,13 @@ type StoredPost = { id: string; authorId: string; minutes: number; content: stri
 type StoredComment = StoredPost & { postId: string }
 type Like = { postId: string; userId: string }
 
-export const ME = 'u1'
+/** The signed-in user of the request being answered, from its token. */
+let ME = 'u1'
+/** The token every test starts signed in with (test/setup.ts): דנה לוי. */
+export const START_TOKEN = 'fake-token-u1'
+/** Sign-in details of the fake users. Made-up values, for tests only. */
+export const LOGIN = { email: 'dana@example.com', password: 'correct-password' }
+export const INVITE_CODE = 'TESTCODE1234'
 const PAGE_SIZE = 20
 
 const users: User[] = [
@@ -78,6 +84,8 @@ type Post = { id: string; authorId: string; content: string; createdAt: string; 
 type Answer = { status: number; body?: unknown }
 
 let state = fresh()
+let extraUsers: User[] = []
+const allUsers = () => [...users, ...extraUsers]
 let failures: { method: string; path: RegExp; answer: Answer }[] = []
 let gate: Promise<void> | null = null
 let down = false
@@ -91,6 +99,7 @@ function fresh() {
     comments: comments.map(({ minutes, ...comment }) => ({ ...comment, createdAt: at(minutes) })),
     likes: likes.map((like) => ({ ...like })),
     nextId: 1,
+    tokens: new Map<string, string>([[START_TOKEN, 'u1']]),
   }
 }
 
@@ -98,6 +107,7 @@ function fresh() {
 export const server = {
   reset() {
     state = fresh()
+    extraUsers = []
     failures = []
     gate = null
     down = false
@@ -127,6 +137,10 @@ export const server = {
       state.posts.push({ id: `old${i}`, authorId, content: `פוסט ישן ${i}`, createdAt: time, updatedAt: time })
     }
   },
+  /** Every token stops working, as when it expires: the next request gets 401. */
+  expireTokens() {
+    state.tokens.clear()
+  },
   /** Removes every post, for the empty feed. */
   removeAllPosts() {
     state.posts = []
@@ -137,7 +151,7 @@ const errorBody = (code: string, message: string) => ({ error: { code, message }
 const notFound: Answer = { status: 404, body: errorBody('not_found', 'לא נמצא.') }
 const forbidden: Answer = { status: 403, body: errorBody('forbidden', 'אין לך הרשאה לעשות את זה.') }
 const author = (id: string) => {
-  const { bio: _bio, ...rest } = users.find((user) => user.id === id)!
+  const { bio: _bio, ...rest } = allUsers().find((user) => user.id === id)!
   return rest
 }
 const newest = (a: Post, b: Post) => b.createdAt.localeCompare(a.createdAt) || b.id.localeCompare(a.id)
@@ -181,23 +195,65 @@ function contentError(content: unknown, max: number): Answer | null {
   return null
 }
 
-function answer(method: string, url: URL, body: { content?: unknown }): Answer {
+const unauthorized: Answer = { status: 401, body: errorBody('unauthorized', 'צריך להתחבר.') }
+const me = (id: string) => ({ ...allUsers().find((user) => user.id === id)!, email: id === 'u1' ? LOGIN.email : `${id}@example.com`, hasPassword: true })
+
+function signIn(userId: string, status = 200): Answer {
+  const token = `fake-token-${userId}-${state.nextId++}`
+  state.tokens.set(token, userId)
+  return { status, body: { token, user: me(userId) } }
+}
+
+type Body = { content?: unknown; email?: unknown; password?: unknown; name?: unknown; inviteCode?: unknown }
+
+/** Sign-up and sign-in, like the real server (specs/stage-3.md). */
+function authAnswer(method: string, path: string, body: Body, token: string | null): Answer | null {
+  if (method === 'POST' && path === '/api/auth/login') {
+    const email = String(body.email ?? '').trim().toLowerCase()
+    if (email === LOGIN.email && body.password === LOGIN.password) return signIn('u1')
+    return { status: 401, body: errorBody('invalid_credentials', 'הדואר או הסיסמה שגויים.') }
+  }
+  if (method === 'POST' && path === '/api/auth/register') {
+    if (String(body.password ?? '').length < 8) return { status: 400, body: errorBody('validation', 'הסיסמה צריכה להיות באורך 8 תווים לפחות.') }
+    if (String(body.inviteCode ?? '').replace(/[\s-]/g, '').toUpperCase() !== INVITE_CODE) {
+      return { status: 400, body: errorBody('validation', 'קוד ההזמנה לא תקין, או שפג תוקפו.') }
+    }
+    if (String(body.email ?? '').trim().toLowerCase() === LOGIN.email) return { status: 409, body: errorBody('conflict', 'הכתובת כבר רשומה. אפשר להתחבר.') }
+    const user = { id: `nu${state.nextId++}`, name: String(body.name).trim(), avatarUrl: null, bio: null }
+    extraUsers.push(user)
+    return signIn(user.id, 201)
+  }
+  if (method === 'POST' && path === '/api/auth/logout') {
+    if (!token || !state.tokens.has(token)) return unauthorized
+    state.tokens.delete(token)
+    return { status: 204 }
+  }
+  return null
+}
+
+function answer(method: string, url: URL, body: Body, token: string | null): Answer {
   const path = url.pathname
+  const auth = authAnswer(method, path, body, token)
+  if (auth) return auth
+  // Everything else needs a valid token, and acts as its user.
+  const userId = token ? state.tokens.get(token) : undefined
+  if (!userId) return unauthorized
+  ME = userId
   const cursor = url.searchParams.get('cursor')
   const route = (pattern: string) => path.match(new RegExp(`^/api${pattern}$`))?.slice(1).map(decodeURIComponent)
   const findPost = (id: string) => state.posts.find((post) => post.id === id)
   let match: string[] | undefined
 
   if (method === 'GET' && route('/me')) {
-    return { status: 200, body: users.find((user) => user.id === ME) }
+    return { status: 200, body: me(ME) }
   }
   if (method === 'GET' && (match = route('/users/([^/]+)'))) {
-    const user = users.find((item) => item.id === match![0])
+    const user = allUsers().find((item) => item.id === match![0])
     if (!user) return notFound
     return { status: 200, body: { ...user, postCount: state.posts.filter((post) => post.authorId === user.id).length } }
   }
   if (method === 'GET' && (match = route('/users/([^/]+)/posts'))) {
-    if (!users.some((user) => user.id === match![0])) return notFound
+    if (!allUsers().some((user) => user.id === match![0])) return notFound
     return page(state.posts.filter((post) => post.authorId === match![0]), cursor)
   }
   if (method === 'GET' && route('/posts')) return page(state.posts, cursor)
@@ -276,7 +332,11 @@ export async function fakeFetch(input: RequestInfo | URL, init: RequestInit = {}
   if (down) throw new TypeError('Failed to fetch')
   const failure = failures.findIndex((item) => item.method === method && item.path.test(url.pathname))
   const body = typeof init.body === 'string' ? JSON.parse(init.body) : {}
-  const result = failure >= 0 ? failures.splice(failure, 1)[0].answer : answer(method, url, body)
+  const header = new Headers(init.headers).get('authorization')
+  const token = header?.startsWith('Bearer ') ? header.slice(7) : null
+  // Like the real server: a token in the address is not a sign-in.
+  if (url.searchParams.has('token')) throw new Error('A token must never be sent in the address')
+  const result = failure >= 0 ? failures.splice(failure, 1)[0].answer : answer(method, url, body, token)
   if (result.status === 204) return new Response(null, { status: 204 })
   return new Response(JSON.stringify(result.body), { status: result.status, headers: { 'content-type': 'application/json' } })
 }
