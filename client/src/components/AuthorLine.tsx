@@ -4,7 +4,9 @@ import { Avatar } from './Avatar'
 import { TimeAgo } from './TimeAgo'
 
 /** Photo, name (both link to the profile) and time. Used by posts and comments. */
-export function AuthorLine({ author, date, children }: { author: Author; date: Date; children?: React.ReactNode }) {
+type Props = { author: Author; date: Date; edited?: boolean; children?: React.ReactNode }
+
+export function AuthorLine({ author, date, edited = false, children }: Props) {
   const profileUrl = `/users/${author.id}`
   return (
     <div className="flex items-start gap-3">
@@ -14,6 +16,7 @@ export function AuthorLine({ author, date, children }: { author: Author; date: D
           <bdi>{author.name}</bdi>
         </Link>
         <TimeAgo date={date} />
+        {edited && <span className="text-sm text-muted"> (נערך)</span>}
         {children}
       </div>
     </div>

@@ -120,6 +120,13 @@ export const server = {
     gate = new Promise((resolve) => (release = () => { gate = null; resolve() }))
     return release
   },
+  /** Adds older posts by an author, to get more than one page. */
+  addOldPosts(count: number, authorId = 'u5') {
+    for (let i = 0; i < count; i++) {
+      const time = new Date(Date.UTC(2020, 0, 1) - i * 60_000).toISOString()
+      state.posts.push({ id: `old${i}`, authorId, content: `פוסט ישן ${i}`, createdAt: time, updatedAt: time })
+    }
+  },
   /** Removes every post, for the empty feed. */
   removeAllPosts() {
     state.posts = []
@@ -128,6 +135,7 @@ export const server = {
 
 const errorBody = (code: string, message: string) => ({ error: { code, message } })
 const notFound: Answer = { status: 404, body: errorBody('not_found', 'לא נמצא.') }
+const forbidden: Answer = { status: 403, body: errorBody('forbidden', 'אין לך הרשאה לעשות את זה.') }
 const author = (id: string) => {
   const { bio: _bio, ...rest } = users.find((user) => user.id === id)!
   return rest
@@ -145,14 +153,18 @@ function toPost(post: Post) {
   }
 }
 
+/** Like the real server: the cursor is the time and id of the last post, so it works after that post is deleted. */
 function page(list: Post[], cursor: string | null): Answer {
   const sorted = list.toSorted(newest)
-  const index = cursor ? sorted.findIndex((post) => post.id === cursor) : -1
-  // Like the real server: an unknown cursor is a bad request.
-  if (cursor && index < 0) return { status: 400, body: errorBody('bad_request', 'הבקשה לא תקינה.') }
-  const start = index + 1
-  const items = sorted.slice(start, start + PAGE_SIZE)
-  const next = start + PAGE_SIZE < sorted.length ? items.at(-1)!.id : null
+  let rest = sorted
+  if (cursor) {
+    const [createdAt, id] = cursor.split('|')
+    if (!createdAt || !id) return { status: 400, body: errorBody('bad_request', 'הבקשה לא תקינה.') }
+    rest = sorted.filter((post) => newest(post, { createdAt, id } as Post) > 0)
+  }
+  const items = rest.slice(0, PAGE_SIZE)
+  const last = items.at(-1)
+  const next = rest.length > PAGE_SIZE && last ? `${last.createdAt}|${last.id}` : null
   return { status: 200, body: { items: items.map(toPost), nextCursor: next } }
 }
 
@@ -201,13 +213,43 @@ function answer(method: string, url: URL, body: { content?: unknown }): Answer {
     const post = findPost(match[0])
     if (!post) return notFound
     if (method === 'GET') return { status: 200, body: toPost(post) }
+    if (post.authorId !== ME) return forbidden
+    if (method === 'PATCH') {
+      const problem = contentError(body.content, 2000)
+      if (problem) return problem
+      post.content = String(body.content).trim()
+      post.updatedAt = new Date(Date.now() + 1000).toISOString()
+      return { status: 200, body: toPost(post) }
+    }
+    if (method === 'DELETE') {
+      state.posts = state.posts.filter((item) => item.id !== post.id)
+      state.comments = state.comments.filter((comment) => comment.postId !== post.id)
+      state.likes = state.likes.filter((like) => like.postId !== post.id)
+      return { status: 204 }
+    }
   }
   if ((match = route('/posts/([^/]+)/comments'))) {
-    if (!findPost(match[0])) return notFound
+    const postId = match[0]
+    if (!findPost(postId)) return notFound
+    const view = ({ authorId, ...comment }: (typeof state.comments)[number]) => ({ ...comment, author: author(authorId) })
     if (method === 'GET') {
-      const list = state.comments.filter((comment) => comment.postId === match![0]).toSorted((a, b) => a.createdAt.localeCompare(b.createdAt))
-      return { status: 200, body: list.map(({ authorId, ...comment }) => ({ ...comment, author: author(authorId) })) }
+      const list = state.comments.filter((comment) => comment.postId === postId).toSorted((a, b) => a.createdAt.localeCompare(b.createdAt))
+      return { status: 200, body: list.map(view) }
     }
+    if (method === 'POST') {
+      const problem = contentError(body.content, 1000)
+      if (problem) return problem
+      const comment = { id: `nc${state.nextId++}`, postId, authorId: ME, content: String(body.content).trim(), createdAt: new Date().toISOString() }
+      state.comments.push(comment)
+      return { status: 201, body: view(comment) }
+    }
+  }
+  if (method === 'DELETE' && (match = route('/comments/([^/]+)'))) {
+    const comment = state.comments.find((item) => item.id === match![0])
+    if (!comment) return notFound
+    if (comment.authorId !== ME && findPost(comment.postId)?.authorId !== ME) return forbidden
+    state.comments = state.comments.filter((item) => item.id !== comment.id)
+    return { status: 204 }
   }
   if ((match = route('/posts/([^/]+)/like'))) {
     const postId = match[0]
