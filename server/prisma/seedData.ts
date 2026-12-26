@@ -1,21 +1,22 @@
 // Seed data (specs/stage-2.md, "נתוני בסיס"). Users, comments and likes are the stage 1 mock data.
 // Times are minutes before the moment the seed runs.
-export type SeedUser = { id: string; name: string; avatarUrl: string | null; bio: string | null }
+export type SeedUser = { id: string; name: string; avatarUrl: string | null; bio: string | null; email: string }
 export type SeedPost = { id: string; authorId: string; minutesAgo: number; content: string }
 export type SeedComment = SeedPost & { postId: string }
 export type SeedLike = { postId: string; userId: string }
 
 export const users: SeedUser[] = [
-  { id: 'seed-u1', name: 'דנה לוי', avatarUrl: '/avatars/u1.svg', bio: 'מפתחת Frontend, לומדת לבנות עם AI.' },
+  { id: 'seed-u1', email: 'dana@example.com', name: 'דנה לוי', avatarUrl: '/avatars/u1.svg', bio: 'מפתחת Frontend, לומדת לבנות עם AI.' },
   {
     id: 'seed-u2',
+    email: 'alexandra@example.com',
     name: 'אלכסנדרה מרים בן־דוד ויינשטיין־רוזנבלום מקריית שמונה העליונה',
     avatarUrl: '/avatars/u2.svg',
     bio: 'שם ארוך במיוחד, כדי לבדוק שהוא נשבר כמו שצריך.',
   },
-  { id: 'seed-u3', name: 'Noam Cohen', avatarUrl: null, bio: null },
-  { id: 'seed-u4', name: 'מיכל אברהם', avatarUrl: '/avatars/u4.svg', bio: 'עוד לא פרסמתי כלום, אבל אני קוראת הכול.' },
-  { id: 'seed-u5', name: 'יוסי מזרחי', avatarUrl: '/avatars/u5.svg', bio: 'Backend, מסדי נתונים ו-DevOps.' },
+  { id: 'seed-u3', email: 'noam@example.com', name: 'Noam Cohen', avatarUrl: null, bio: null },
+  { id: 'seed-u4', email: 'michal@example.com', name: 'מיכל אברהם', avatarUrl: '/avatars/u4.svg', bio: 'עוד לא פרסמתי כלום, אבל אני קוראת הכול.' },
+  { id: 'seed-u5', email: 'yossi@example.com', name: 'יוסי מזרחי', avatarUrl: '/avatars/u5.svg', bio: 'Backend, מסדי נתונים ו-DevOps.' },
 ]
 
 export const posts: SeedPost[] = [

@@ -1,6 +1,9 @@
 import { z } from 'zod'
 import { HttpError } from './errors.ts'
 
+/** Text that can be saved as it is: no NUL (PostgreSQL rejects it) and no half emoji (it would change). */
+export const storable = (text: string) => !text.includes('\u0000') && text.isWellFormed()
+
 /** Text the user wrote: trimmed, at least one character, at most `max` (counted like the browser's maxLength). */
 export function contentSchema(max: number) {
   return z.object({
@@ -11,7 +14,7 @@ export function contentSchema(max: number) {
       .max(max, `אפשר לכתוב עד ${max.toLocaleString('en-US')} תווים.`)
       // Text that cannot be saved as it is: NUL (PostgreSQL rejects it) or half an emoji (it would change).
       // The screens never send these, so this is a bad request, not a message for the user.
-      .refine((text) => !text.includes('\u0000') && text.isWellFormed(), 'הבקשה לא תקינה.'),
+      .refine(storable, 'הבקשה לא תקינה.'),
   })
 }
 

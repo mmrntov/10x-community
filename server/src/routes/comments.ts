@@ -1,5 +1,5 @@
 import { Router } from 'express'
-import { CURRENT_USER_ID } from '../currentUser.ts'
+import { userIdOf } from '../auth/requireUser.ts'
 import { prisma } from '../db.ts'
 import { forbidden, notFound } from '../errors.ts'
 import { authorFields, insertForPost, requirePost } from '../posts.ts'
@@ -26,7 +26,7 @@ commentsRouter.post('/posts/:id/comments', async (request, response) => {
   const { content } = parseBody(commentBody, request.body)
   const comment = await insertForPost(() =>
     prisma.comment.create({
-      data: { postId: request.params.id, authorId: CURRENT_USER_ID, content },
+      data: { postId: request.params.id, authorId: userIdOf(request), content },
       select: commentFields,
     }),
   )
@@ -36,7 +36,8 @@ commentsRouter.post('/posts/:id/comments', async (request, response) => {
 /** The comment's author or the post's author may delete a comment. */
 commentsRouter.delete('/comments/:id', async (request, response) => {
   const { id } = request.params
-  const allowed = { id, OR: [{ authorId: CURRENT_USER_ID }, { post: { authorId: CURRENT_USER_ID } }] }
+  const me = userIdOf(request)
+  const allowed = { id, OR: [{ authorId: me }, { post: { authorId: me } }] }
   const { count } = await prisma.comment.deleteMany({ where: allowed })
   if (!count) throw (await prisma.comment.count({ where: { id } })) ? forbidden() : notFound()
   response.status(204).end()

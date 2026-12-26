@@ -1,0 +1,163 @@
+// The permissions table in specs/stage-3.md: every row has a test here (sign-up and sign-in: auth.test.ts).
+import { randomBytes, randomUUID } from 'node:crypto'
+import { SignJWT } from 'jose'
+import request from 'supertest'
+import { afterAll, beforeAll, describe, expect, test } from 'vitest'
+import { issueToken } from '../src/auth/tokens.ts'
+import { prisma } from '../src/db.ts'
+import { app, as, cleanUp, created, otherUser, tokenFor } from './helpers.ts'
+
+afterAll(cleanUp)
+
+// Two members: the author of the test content, and someone else.
+let author: { id: string }
+let stranger: { id: string }
+let post: { id: string }
+let comment: { id: string }
+beforeAll(async () => {
+  author = await otherUser()
+  stranger = await otherUser()
+  post = await prisma.post.create({ data: { authorId: author.id, content: 'פוסט לבדיקת הרשאות' } })
+  created.posts.add(post.id)
+  comment = await prisma.comment.create({ data: { postId: post.id, authorId: author.id, content: 'תגובה' } })
+})
+
+// Only rows this file can touch: other test files run at the same time and add their own.
+const counts = async () =>
+  Promise.all([
+    prisma.post.count({ where: { authorId: { in: [author.id, stranger.id] } } }),
+    prisma.post.count({ where: { content: 'אורח' } }),
+    prisma.comment.count({ where: { postId: post.id } }),
+    prisma.like.count({ where: { postId: post.id } }),
+  ])
+
+/** Every endpoint that needs a token. Paths use the test post, comment and user. */
+const endpoints = () => [
+  ['POST', '/api/auth/logout'],
+  ['GET', '/api/me'],
+  ['GET', '/api/posts'],
+  ['GET', `/api/posts/${post.id}`],
+  ['GET', `/api/posts/${post.id}/comments`],
+  ['GET', `/api/users/${author.id}`],
+  ['GET', `/api/users/${author.id}/posts`],
+  ['POST', '/api/posts', { content: 'אורח' }],
+  ['PATCH', `/api/posts/${post.id}`, { content: 'אורח' }],
+  ['DELETE', `/api/posts/${post.id}`],
+  ['POST', `/api/posts/${post.id}/comments`, { content: 'אורח' }],
+  ['DELETE', `/api/comments/${comment.id}`],
+  ['PUT', `/api/posts/${post.id}/like`],
+  ['DELETE', `/api/posts/${post.id}/like`],
+  ['GET', '/api/no-such-address'],
+] as const
+
+function send(method: string, path: string, body?: object, token?: string) {
+  const call = request(app)[method.toLowerCase() as 'get'](path)
+  if (token !== undefined) call.set('authorization', token)
+  return body ? call.send(body) : call
+}
+
+describe('guest: no token', () => {
+  test('every endpoint → 401 unauthorized, and nothing in the database changes', async () => {
+    const before = await counts()
+    for (const [method, path, body] of endpoints()) {
+      const response = await send(method, path, body)
+      expect(response.status, `${method} ${path}`).toBe(401)
+      expect(response.body).toEqual({ error: { code: 'unauthorized', message: 'צריך להתחבר.' } })
+    }
+    expect(await counts()).toEqual(before)
+    expect((await prisma.post.findUniqueOrThrow({ where: { id: post.id } })).content).toBe('פוסט לבדיקת הרשאות')
+  })
+})
+
+describe('a token that is not valid → 401', () => {
+  const sign = (secret: Uint8Array, claims: Record<string, unknown> = {}, options: { exp?: number; iss?: string; aud?: string; sub?: string } = {}) =>
+    new SignJWT({ ver: 0, ...claims })
+      .setProtectedHeader({ alg: 'HS256' })
+      .setSubject(options.sub ?? author.id)
+      .setJti(randomUUID())
+      .setIssuer(options.iss ?? 'rshet-10x')
+      .setAudience(options.aud ?? 'rshet-10x')
+      .setIssuedAt()
+      .setExpirationTime(options.exp ?? '1h')
+      .sign(secret)
+  const realKey = () => new TextEncoder().encode(process.env.JWT_SECRET)
+  const base64url = (value: object) => Buffer.from(JSON.stringify(value)).toString('base64url')
+
+  const cases: [string, () => Promise<string>][] = [
+    ['one character changed in the middle', async () => {
+      const token = await tokenFor(author.id)
+      const middle = Math.floor(token.length / 2)
+      return token.slice(0, middle) + (token[middle] === 'A' ? 'B' : 'A') + token.slice(middle + 1)
+    }],
+    ['expired', () => sign(realKey(), {}, { exp: Math.floor(Date.now() / 1000) - 10 })],
+    ['alg "none"', async () => `${base64url({ alg: 'none', typ: 'JWT' })}.${base64url({ sub: author.id, ver: 0, jti: 'x', iss: 'rshet-10x', aud: 'rshet-10x', iat: 1, exp: 9999999999 })}.`],
+    ['signed with another key', () => sign(randomBytes(32))],
+    ['another issuer', () => sign(realKey(), {}, { iss: 'someone-else' })],
+    ['another audience', () => sign(realKey(), {}, { aud: 'someone-else' })],
+    ['a user that does not exist', () => sign(realKey(), {}, { sub: `test-${randomUUID()}` })],
+    ['an old token version (after a password change)', () => sign(realKey(), { ver: -1 })],
+  ]
+  test.each(cases)('%s', async (_name, makeToken) => {
+    const response = await request(app).get('/api/me').set('authorization', `Bearer ${await makeToken()}`)
+    expect(response.status).toBe(401)
+    expect(response.body.error.code).toBe('unauthorized')
+  })
+
+  test('only the Authorization header counts: no "Bearer", an address parameter or a cookie → 401', async () => {
+    const token = await tokenFor(author.id)
+    expect((await request(app).get('/api/me').set('authorization', token)).status).toBe(401)
+    expect((await request(app).get('/api/me').set('authorization', `Basic ${token}`)).status).toBe(401)
+    expect((await request(app).get(`/api/me?token=${token}`)).status).toBe(401)
+    expect((await request(app).get('/api/me').set('cookie', `token=${token}`)).status).toBe(401)
+    expect((await request(app).get('/api/me').set('authorization', `Bearer ${token}`)).status).toBe(200)
+  })
+
+  test('a token made by the server for a user is accepted', async () => {
+    const user = await prisma.user.findUniqueOrThrow({ where: { id: stranger.id } })
+    const response = await request(app).get('/api/me').set('authorization', `Bearer ${await issueToken(user)}`)
+    expect(response.body.id).toBe(stranger.id)
+  })
+})
+
+describe('another member', () => {
+  test('me is the token\'s user', async () => {
+    expect((await (await as(stranger.id)).get('/api/me')).body.id).toBe(stranger.id)
+  })
+
+  test('another member cannot edit or delete a post: 403, and the post stays', async () => {
+    const api = await as(stranger.id)
+    for (const response of [await api.patch(`/api/posts/${post.id}`).send({ content: 'שונה' }), await api.delete(`/api/posts/${post.id}`)]) {
+      expect(response.status).toBe(403)
+      expect(response.body.error.code).toBe('forbidden')
+    }
+    expect((await prisma.post.findUniqueOrThrow({ where: { id: post.id } })).content).toBe('פוסט לבדיקת הרשאות')
+  })
+
+  test("only the comment's or the post's author deletes a comment", async () => {
+    const response = await (await as(stranger.id)).delete(`/api/comments/${comment.id}`)
+    expect(response.status).toBe(403)
+    expect(await prisma.comment.count({ where: { id: comment.id } })).toBe(1)
+    const own = await prisma.comment.create({ data: { postId: post.id, authorId: stranger.id, content: 'שלי' } })
+    expect((await (await as(stranger.id)).delete(`/api/comments/${own.id}`)).status).toBe(204)
+    const theirs = await prisma.comment.create({ data: { postId: post.id, authorId: stranger.id, content: 'על הפוסט שלו' } })
+    expect((await (await as(author.id)).delete(`/api/comments/${theirs.id}`)).status).toBe(204)
+  })
+
+  test("the author is the token's user: an authorId in the body is ignored, for posts and comments", async () => {
+    const api = await as(stranger.id)
+    const created1 = await api.post('/api/posts').send({ content: 'ניסיון', authorId: author.id })
+    created.posts.add(created1.body.id)
+    expect(created1.body.author.id).toBe(stranger.id)
+    const reply = await api.post(`/api/posts/${post.id}/comments`).send({ content: 'ניסיון', authorId: author.id })
+    expect(reply.body.author.id).toBe(stranger.id)
+  })
+
+  test("a like is the token's user's: a userId in the body changes nothing for that user", async () => {
+    await (await as(stranger.id)).put(`/api/posts/${post.id}/like`).send({ userId: author.id })
+    expect(await prisma.like.count({ where: { postId: post.id, userId: author.id } })).toBe(0)
+    expect(await prisma.like.count({ where: { postId: post.id, userId: stranger.id } })).toBe(1)
+    await prisma.like.create({ data: { postId: post.id, userId: author.id } })
+    await (await as(stranger.id)).delete(`/api/posts/${post.id}/like`).send({ userId: author.id })
+    expect(await prisma.like.count({ where: { postId: post.id, userId: author.id } })).toBe(1)
+  })
+})

@@ -1,7 +1,11 @@
+import { authRouter } from './auth.ts'
 import { commentsRouter } from './comments.ts'
 import { likesRouter } from './likes.ts'
 import { postsRouter } from './posts.ts'
 import { usersRouter } from './users.ts'
 
-/** Every API router, in one list for the server and the tests. */
+/** Routers anyone may call: sign-up and sign-in. Logout checks the token itself. */
+export const publicRouters = [authRouter]
+
+/** Every other API router. They run after requireUser, so each needs a valid token. */
 export const apiRouters = [usersRouter, postsRouter, commentsRouter, likesRouter]

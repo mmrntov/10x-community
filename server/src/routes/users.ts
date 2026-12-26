@@ -1,17 +1,16 @@
 import { Router } from 'express'
-import { CURRENT_USER_ID } from '../currentUser.ts'
+import { userIdOf } from '../auth/requireUser.ts'
 import { prisma } from '../db.ts'
 import { notFound } from '../errors.ts'
+import { findMe } from '../me.ts'
 import { listPosts } from '../posts.ts'
 
 const userFields = { id: true, name: true, avatarUrl: true, bio: true } as const
 
 export const usersRouter = Router()
 
-usersRouter.get('/me', async (_request, response) => {
-  const me = await prisma.user.findUnique({ where: { id: CURRENT_USER_ID }, select: userFields })
-  if (!me) throw notFound()
-  response.json(me)
+usersRouter.get('/me', async (request, response) => {
+  response.json(await findMe(userIdOf(request)))
 })
 
 usersRouter.get('/users/:id', async (request, response) => {
@@ -27,5 +26,5 @@ usersRouter.get('/users/:id', async (request, response) => {
 usersRouter.get('/users/:id/posts', async (request, response) => {
   const exists = await prisma.user.findUnique({ where: { id: request.params.id }, select: { id: true } })
   if (!exists) throw notFound()
-  response.json(await listPosts(request.query.cursor, { authorId: request.params.id }))
+  response.json(await listPosts(userIdOf(request), request.query.cursor, { authorId: request.params.id }))
 })

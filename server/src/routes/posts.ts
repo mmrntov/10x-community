@@ -1,5 +1,5 @@
 import { Router } from 'express'
-import { CURRENT_USER_ID } from '../currentUser.ts'
+import { userIdOf } from '../auth/requireUser.ts'
 import { prisma } from '../db.ts'
 import { forbidden, notFound } from '../errors.ts'
 import { findPost, listPosts, postFields, toPost } from '../posts.ts'
@@ -11,18 +11,19 @@ const postBody = contentSchema(MAX_POST_LENGTH)
 export const postsRouter = Router()
 
 postsRouter.get('/posts', async (request, response) => {
-  response.json(await listPosts(request.query.cursor))
+  response.json(await listPosts(userIdOf(request), request.query.cursor))
 })
 
 postsRouter.get('/posts/:id', async (request, response) => {
-  const post = await findPost(request.params.id)
+  const post = await findPost(request.params.id, userIdOf(request))
   if (!post) throw notFound()
   response.json(post)
 })
 
 postsRouter.post('/posts', async (request, response) => {
   const { content } = parseBody(postBody, request.body)
-  const row = await prisma.post.create({ data: { authorId: CURRENT_USER_ID, content }, select: postFields })
+  const me = userIdOf(request)
+  const row = await prisma.post.create({ data: { authorId: me, content }, select: postFields(me) })
   response.status(201).json(toPost(row))
 })
 
@@ -37,12 +38,13 @@ async function explainNoChange(id: string): Promise<never> {
 
 postsRouter.patch('/posts/:id', async (request, response) => {
   const { id } = request.params
-  const mine = { id, authorId: CURRENT_USER_ID }
+  const me = userIdOf(request)
+  const mine = { id, authorId: me }
   // 404 and 403 come before 400: nobody learns whether their text was valid for a post they may not edit.
   if (!(await prisma.post.count({ where: mine }))) await explainNoChange(id)
   const { content } = parseBody(postBody, request.body)
   const { count } = await prisma.post.updateMany({ where: mine, data: { content } })
-  const post = count ? await findPost(id) : null
+  const post = count ? await findPost(id, me) : null
   if (!post) await explainNoChange(id)
   response.json(post)
 })
@@ -50,7 +52,7 @@ postsRouter.patch('/posts/:id', async (request, response) => {
 postsRouter.delete('/posts/:id', async (request, response) => {
   const { id } = request.params
   // Comments and likes go with it (onDelete: Cascade).
-  const { count } = await prisma.post.deleteMany({ where: { id, authorId: CURRENT_USER_ID } })
+  const { count } = await prisma.post.deleteMany({ where: { id, authorId: userIdOf(request) } })
   if (!count) await explainNoChange(id)
   response.status(204).end()
 })
