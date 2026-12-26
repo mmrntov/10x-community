@@ -1,8 +1,7 @@
 import { Link } from 'react-router'
 import type { PostView } from '../mocks/types'
+import { countText } from '../countText'
 import { AuthorLine } from './AuthorLine'
-
-const countText = (amount: number, one: string, many: string) => (amount === 1 ? one : `${amount} ${many}`)
 
 /** One post: author, time, content, likes and comments (specs/stage-1.md, "Feed"). */
 export function PostCard({ post }: { post: PostView }) {
