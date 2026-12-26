@@ -33,7 +33,7 @@ export function Layout() {
         </div>
       </header>
       {/* Bottom padding keeps the end of the page above the phone navigation bar. */}
-      <main className="mx-auto max-w-[640px] px-4 pb-24 pt-6 md:pb-10">
+      <main className="mx-auto max-w-[640px] px-4 pb-[calc(6rem+env(safe-area-inset-bottom))] pt-6 md:pb-10">
         <Outlet />
       </main>
     </>
