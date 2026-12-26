@@ -1,12 +1,13 @@
 import { Link, useParams } from 'react-router'
 import { CommentItem } from '../components/CommentItem'
 import { PostCard } from '../components/PostCard'
-import { getComments, getPost } from '../mocks/api'
+import { getComments, getPost, useMockData } from '../mocks/api'
 import type { PostView } from '../mocks/types'
 import { useTitle } from '../useTitle'
 import { NotFound } from './NotFound'
 
 export function PostPage() {
+  useMockData()
   const post = getPost(useParams().id ?? '')
   return post ? <PostScreen post={post} /> : <NotFound />
 }

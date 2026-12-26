@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest'
-import { getComments, getCurrentUser, getFeed, getPost, getUser, getUserPosts } from './api'
+import { createPost, getComments, toggleLike, getCurrentUser, getFeed, getPost, getUser, getUserPosts } from './api'
 import { comments, likes, posts, users } from './data'
 
 describe('mock data (specs/stage-1.md)', () => {
@@ -73,6 +73,12 @@ describe('mock api', () => {
   test('a user without posts gets an empty list', () => {
     expect(getUser('u4')).not.toBeNull()
     expect(getUserPosts('u4')).toEqual([])
+  })
+
+  test('rejects posts that are too long, and likes on missing posts', () => {
+    expect(createPost('x'.repeat(2001))).toEqual({ error: 'אפשר לכתוב עד 2,000 תווים.' })
+    toggleLike('nope')
+    expect(getFeed().reduce((sum, post) => sum + post.likeCount, 0)).toBe(15)
   })
 
   test('the current user is the first user', () => {

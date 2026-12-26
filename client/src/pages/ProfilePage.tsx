@@ -2,12 +2,13 @@ import { useParams } from 'react-router'
 import { Avatar } from '../components/Avatar'
 import { countText } from '../countText'
 import { PostCard } from '../components/PostCard'
-import { getUser, getUserPosts } from '../mocks/api'
+import { getUser, getUserPosts, useMockData } from '../mocks/api'
 import type { User } from '../mocks/types'
 import { useTitle } from '../useTitle'
 import { NotFound } from './NotFound'
 
 export function ProfilePage() {
+  useMockData()
   const user = getUser(useParams().id ?? '')
   return user ? <ProfileScreen user={user} /> : <NotFound />
 }
