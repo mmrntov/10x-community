@@ -1,24 +1,16 @@
 import { Link } from 'react-router'
 import type { PostView } from '../mocks/types'
-import { Avatar } from './Avatar'
-import { TimeAgo } from './TimeAgo'
+import { AuthorLine } from './AuthorLine'
 
 const countText = (amount: number, one: string, many: string) => (amount === 1 ? one : `${amount} ${many}`)
 
 /** One post: author, time, content, likes and comments (specs/stage-1.md, "Feed"). */
 export function PostCard({ post }: { post: PostView }) {
   const postUrl = `/posts/${post.id}`
-  const profileUrl = `/users/${post.author.id}`
   return (
     <article className="rounded-xl bg-card p-4">
-      <header className="flex items-start gap-3">
-        <Link to={profileUrl} tabIndex={-1} aria-hidden className="shrink-0"><Avatar user={post.author} size="size-11 text-base" /></Link>
-        <div className="min-w-0">
-          <Link to={profileUrl} className="flex min-h-11 items-center font-medium wrap-anywhere hover:underline">
-            <bdi>{post.author.name}</bdi>
-          </Link>
-          <TimeAgo date={post.createdAt} />
-        </div>
+      <header>
+        <AuthorLine author={post.author} date={post.createdAt} />
       </header>
 
       <Link to={postUrl} className="mt-3 flex min-h-11 items-center">
