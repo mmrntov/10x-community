@@ -1,0 +1,19 @@
+// The shapes the server returns (specs/stage-2.md, "API contract"). Times arrive as text and become dates in client.ts.
+export type Author = { id: string; name: string; avatarUrl: string | null }
+export type User = Author & { bio: string | null }
+export type Profile = User & { postCount: number }
+
+export type Post = {
+  id: string
+  author: Author
+  content: string
+  createdAt: Date
+  updatedAt: Date
+  likeCount: number
+  commentCount: number
+  likedByMe: boolean
+}
+
+export type Comment = { id: string; postId: string; author: Author; content: string; createdAt: Date }
+export type LikeState = Pick<Post, 'likeCount' | 'likedByMe'>
+export type Page<T> = { items: T[]; nextCursor: string | null }

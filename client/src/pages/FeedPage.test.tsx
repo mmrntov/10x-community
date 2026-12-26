@@ -1,25 +1,29 @@
-import { screen, within } from '@testing-library/react'
-import { describe, expect, test } from 'vitest'
-import { render } from '@testing-library/react'
+import { render, screen, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router'
+import { describe, expect, test } from 'vitest'
+import { getFeed } from '../api/client'
 import { PostCard } from '../components/PostCard'
 import { formatTime } from '../formatTime'
-import { getFeed } from '../mocks/api'
+import { requests, server } from '../test/fixtures'
 import { renderAt } from '../test/render'
 
 const cards = () => screen.getAllByRole('article')
+const loaded = () => screen.findAllByRole('article')
 
 describe('Feed', () => {
-  test('shows every post, newest first', () => {
+  test('shows every post from the server, newest first', async () => {
     renderAt('/')
-    expect(cards()).toHaveLength(12)
+    expect(await loaded()).toHaveLength(12)
     expect(cards()[0]).toHaveTextContent('סיימתי היום את התרגיל')
     expect(cards()[11]).toHaveTextContent('שלום לכולם, אני דנה')
   })
 
-  test('counts on each card match the mock data (criterion 11)', () => {
+  test('counts on each card match the server', async () => {
     renderAt('/')
-    getFeed().forEach((post, index) => {
+    await loaded()
+    const { items } = await getFeed()
+    items.forEach((post, index) => {
       const likes = post.likeCount === 1 ? 'לייק אחד' : `${post.likeCount} לייקים`
       const replies = post.commentCount === 1 ? 'תגובה אחת' : `${post.commentCount} תגובות`
       expect(within(cards()[index]).getByTestId('like-count')).toHaveTextContent(likes)
@@ -27,36 +31,83 @@ describe('Feed', () => {
     })
   })
 
-  test('links lead to the post and to the author', () => {
+  test('links lead to the post and to the author', async () => {
     renderAt('/')
-    const first = within(cards()[0])
+    const first = within((await loaded())[0])
     expect(first.getByRole('link', { name: /אלכסנדרה/ })).toHaveAttribute('href', '/users/u2')
     expect(first.getByTestId('comment-count')).toHaveAttribute('href', '/posts/p1')
   })
 
-  test('shows my likes as pressed', () => {
+  test('shows my likes as pressed', async () => {
     renderAt('/')
+    await loaded()
     expect(within(cards()[0]).getByRole('button', { name: /^לייק לפוסט של אלכסנדרה/ })).toHaveAttribute('aria-pressed', 'true')
     expect(within(cards()[5]).getByRole('button', { name: /^לייק לפוסט של/ })).toHaveAttribute('aria-pressed', 'false')
   })
 
-  test('a user without a photo gets the first letter of their name (criterion 9)', () => {
+  test('a user without a photo gets the first letter of their name', async () => {
     renderAt('/')
-    const noam = cards().find((card) => card.textContent?.includes('Noam Cohen'))!
+    const noam = (await loaded()).find((card) => card.textContent?.includes('Noam Cohen'))!
     expect(within(noam).getByTestId('avatar-letter')).toHaveTextContent('N')
   })
 
-  test('the empty state (criterion 9)', () => {
-    renderAt('/?empty=1')
+  test('an empty feed', async () => {
+    server.removeAllPosts()
+    renderAt('/')
+    expect(await screen.findByText('עוד אין פוסטים.')).toBeInTheDocument()
     expect(screen.queryAllByRole('article')).toHaveLength(0)
-    expect(screen.getByText('עוד אין פוסטים.')).toBeInTheDocument()
   })
 
-  test('user text is shown as text, not as HTML', () => {
-    const post = { ...getFeed()[0], content: '<b>bold</b><img src=x onerror=alert(1)>' }
-    render(<MemoryRouter><PostCard post={post} /></MemoryRouter>)
+  test('user text is shown as text, not as HTML', async () => {
+    const post = { ...(await getFeed()).items[0], content: '<b>bold</b><img src=x onerror=alert(1)>' }
+    render(<MemoryRouter><PostCard post={post} onChange={() => {}} /></MemoryRouter>)
     expect(screen.getByText(post.content)).toBeInTheDocument()
     expect(document.querySelector('article b, article img[src="x"]')).toBeNull()
+  })
+})
+
+describe('loading and errors (specs/stage-2.md)', () => {
+  test('"טוען..." while the server has not answered', async () => {
+    const release = server.hold()
+    renderAt('/')
+    expect(screen.getByRole('status')).toHaveTextContent('טוען...')
+    release()
+    expect(await loaded()).toHaveLength(12)
+    expect(screen.queryByText('טוען...')).toBeNull()
+  })
+
+  test('a server error shows the message and "ניסיון נוסף", which loads again', async () => {
+    server.failNext('GET', /^\/api\/posts$/)
+    renderAt('/')
+    expect(await screen.findByText('לא הצלחנו לטעון. בדקו שהשרת פועל.')).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'ניסיון נוסף' }))
+    expect(await loaded()).toHaveLength(12)
+  })
+
+  test('a server that is not running: the same message, and retry works once it is back', async () => {
+    server.goDown()
+    renderAt('/')
+    expect(await screen.findByText('לא הצלחנו לטעון. בדקו שהשרת פועל.')).toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: 'הפרופיל שלי' })).toBeNull()
+    server.comeBack()
+    await userEvent.click(screen.getByRole('button', { name: 'ניסיון נוסף' }))
+    expect(await loaded()).toHaveLength(12)
+    expect(await screen.findByRole('link', { name: 'הפרופיל שלי' })).toHaveAttribute('href', '/users/u1')
+  })
+
+  test('if only GET /api/me failed, moving to another screen asks again', async () => {
+    server.failNext('GET', /^\/api\/me$/)
+    renderAt('/')
+    await loaded()
+    expect(screen.queryByRole('link', { name: 'הפרופיל שלי' })).toBeNull()
+    await userEvent.click(within(cards()[0]).getByTestId('comment-count'))
+    expect(await screen.findByRole('link', { name: 'הפרופיל שלי' })).toHaveAttribute('href', '/users/u1')
+  })
+
+  test('the browser never sends a user id', async () => {
+    renderAt('/')
+    await loaded()
+    expect(requests.every((line) => !/userId|authorId/.test(line))).toBe(true)
   })
 })
 

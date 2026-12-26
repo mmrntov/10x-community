@@ -1,0 +1,240 @@
+// Fake server answers for the screen tests only (specs/stage-2.md): `fetch` is replaced by `fakeFetch`,
+// so the screens are tested with loading, errors and empty lists, without a real server.
+// The data is the stage 1 sample data. Times are minutes before the fixed test clock (test/clock.ts).
+type User = { id: string; name: string; avatarUrl: string | null; bio: string | null }
+type StoredPost = { id: string; authorId: string; minutes: number; content: string }
+type StoredComment = StoredPost & { postId: string }
+type Like = { postId: string; userId: string }
+
+export const ME = 'u1'
+const PAGE_SIZE = 20
+
+const users: User[] = [
+  { id: 'u1', name: 'דנה לוי', avatarUrl: '/avatars/u1.svg', bio: 'מפתחת Frontend, לומדת לבנות עם AI.' },
+  {
+    id: 'u2',
+    name: 'אלכסנדרה מרים בן־דוד ויינשטיין־רוזנבלום מקריית שמונה העליונה',
+    avatarUrl: '/avatars/u2.svg',
+    bio: 'שם ארוך במיוחד, כדי לבדוק שהוא נשבר כמו שצריך.',
+  },
+  { id: 'u3', name: 'Noam Cohen', avatarUrl: null, bio: null },
+  { id: 'u4', name: 'מיכל אברהם', avatarUrl: '/avatars/u4.svg', bio: 'עוד לא פרסמתי כלום, אבל אני קוראת הכול.' },
+  { id: 'u5', name: 'יוסי מזרחי', avatarUrl: '/avatars/u5.svg', bio: 'Backend, מסדי נתונים ו-DevOps.' },
+]
+
+
+const posts: StoredPost[] = [
+  { id: 'p1', authorId: 'u2', minutes: 12, content: 'סיימתי היום את התרגיל של ה-subagents. מי עוד הצליח לגרום ל-reviewer למצוא באגים אמיתיים?' },
+  { id: 'p2', authorId: 'u5', minutes: 45, content: 'זה פוסט ארוך במיוחד, כדי לבדוק שטקסט ארוך נשבר לשורות בתוך הכרטיס ולא יוצא ממנו. זה פוסט ארוך במיוחד, כדי לבדוק שטקסט ארוך נשבר לשורות בתוך הכרטיס ולא יוצא ממנו. זה פוסט ארוך במיוחד, כדי לבדוק שטקסט ארוך נשבר לשורות בתוך הכרטיס ולא יוצא ממנו. זה פוסט ארוך במיוחד, כדי לבדוק שטקסט ארוך נשבר לשורות בתוך הכרטיס ולא יוצא ממנו. זה פוסט ארוך במיוחד, כדי לבדוק שטקסט ארוך נשבר לשורות בתוך הכרטיס ולא יוצא ממנו. זה פוסט ארוך במיוחד, כדי לבדוק שטקסט ארוך נשבר לשורות בתוך הכרטיס ולא יוצא ממנו. זה פוסט ארוך במיוחד, כדי לבדוק שטקסט ארוך נשבר לשורות בתוך הכרטיס ולא יוצא ממנו. זה פוסט ארוך במיוחד, כדי לבדוק שטקסט ארוך נשבר לשורות בתוך הכרטיס ולא יוצא ממנו. זה פוסט ארוך במיוחד, כדי לבדוק שטקסט ארוך נשבר לשורות בתוך הכרטיס ולא יוצא ממנו. זה פוסט ארוך במיוחד, כדי לבדוק שטקסט ארוך נשבר לשורות בתוך הכרטיס ולא יוצא ממנו. זה פוסט ארוך במיוחד, כדי לבדוק שטקסט ארוך נשבר לשורות בתוך הכרטיס ולא יוצא ממנו. זה פוסט ארוך במיוחד, כדי לבדוק שטקסט ארוך נשבר לשורות בתוך הכרטיס ולא יוצא ממנו. זה פוסט ארוך במיוחד, כדי לבדוק שטקסט ארוך נשבר לשורות בתוך הכרטיס ולא יוצא ממנו. זה פוסט ארוך במיוחד, כדי לבדוק שטקסט ארוך נשבר לשורות בתוך הכרטיס ולא יוצא ממנו. זה פוסט ארוך במיוחד, כדי לבדוק שטקסט ארוך נשבר לשורות בתוך הכרטיס ולא יוצא ממנו. זה פוסט ארוך במיוחד, כדי לבדוק שטקסט ארוך נשבר לשורות בתוך הכרטיס ולא יוצא ממנו. זה פוסט ארוך במיוחד, כדי לבדוק שטקסט ארוך נשבר לשורות בתוך הכרטיס ולא יוצא ממנו. זה פוסט ארוך במיוחד, כדי לבדוק שטקסט ארוך נשבר לשורות בתוך הכרטיס ולא יוצא ממנו. זה פוסט ארוך במיוחד, כדי לבדוק שטקסט ארוך נשבר לשורות בתוך הכרטיס ולא יוצא ממנו. זה פוסט ארוך במיוחד, כדי לבדוק שטקסט ארוך נשבר לשורות בתוך הכרטיס ולא יוצא ממנו. זה פוסט ארוך במיוחד, כדי לבדוק שטקסט ארוך נשבר לשורות בתוך הכרטיס ולא יוצא ממנו. זה פוסט ארוך במיוחד, כדי לבדוק שטקסט ארוך נשבר לשורות בתוך הכרטיס ולא יוצא ממנו. זה פוסט ארוך במיוחד, כדי לבדוק שטקסט ארוך נשבר לשורות בתוך הכרטיס ולא יוצא ממנו. זה פוסט ארוך במיוחד, כדי לבדוק שטקסט ארוך נשבר לשורות בתוך הכרטיס ולא יוצא ממנו. זה פוסט ארוך במיוחד, כדי לבדוק שטקסט ארוך נשבר לשורות בת' },
+  {
+    id: 'p3',
+    authorId: 'u3',
+    minutes: 90,
+    content: 'מילה ארוכה בלי רווחים: aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa',
+  },
+  { id: 'p4', authorId: 'u3', minutes: 180, content: 'Just shipped my first Claude Code workflow with plan mode. Highly recommended!' },
+  { id: 'p5', authorId: 'u1', minutes: 300, content: 'שלושה דברים שלמדתי השבוע:\n1. לכתוב אפיון לפני הקוד.\n2. branch לכל שינוי.\n3. לתת ל-agent לבדוק את עצמו.' },
+  { id: 'p6', authorId: 'u5', minutes: 420, content: 'מישהו יודע איך מריצים Prisma migrations ב-WSL?' },
+  { id: 'p7', authorId: 'u2', minutes: 600, content: 'הפרומפט הכי שימושי שלי: "לפני שאתה כותב קוד, תגיד לי מה אתה הולך לשנות".' },
+  { id: 'p8', authorId: 'u1', minutes: 1440, content: 'שאלה לכולם: Tailwind או CSS רגיל?' },
+  { id: 'p9', authorId: 'u3', minutes: 2880, content: 'בניתי מסך התחברות עם Google. לקח לי שלוש שעות, ואת רובן על הגדרות.' },
+  { id: 'p10', authorId: 'u5', minutes: 4320, content: 'טיפ: npm run check לפני כל commit חוסך הרבה כאב ראש.' },
+  { id: 'p11', authorId: 'u2', minutes: 10080, content: 'שבוע ראשון בקורס! מתרגשת.' },
+  { id: 'p12', authorId: 'u1', minutes: 20160, content: 'שלום לכולם, אני דנה 👋' },
+]
+
+const comments: StoredComment[] = [
+  { id: 'c1', postId: 'p1', authorId: 'u1', minutes: 10, content: 'כן! הוא מצא אצלי בדיקה שתמיד עוברת.' },
+  { id: 'c2', postId: 'p1', authorId: 'u3', minutes: 9, content: 'Same here, it caught a missing edge case.' },
+  { id: 'c3', postId: 'p1', authorId: 'u5', minutes: 8, content: 'אצלי הוא בעיקר תיקן ניסוחים 😅' },
+  { id: 'c4', postId: 'p1', authorId: 'u4', minutes: 6, content: 'איך כתבתם את ההוראות שלו?' },
+  { id: 'c5', postId: 'p1', authorId: 'u2', minutes: 5, content: 'הוראות קצרות: אפיון, באגים, אבטחה וקריאות.' },
+  { id: 'c6', postId: 'p1', authorId: 'u1', minutes: 2, content: 'תודה, אנסה.' },
+  { id: 'c7', postId: 'p2', authorId: 'u1', minutes: 40, content: 'קראתי עד הסוף 🙂' },
+  { id: 'c8', postId: 'p2', authorId: 'u3', minutes: 30, content: 'TL;DR?' },
+  { id: 'c9', postId: 'p3', authorId: 'u5', minutes: 80, content: 'זה שובר אצלך את המסך?' },
+  { id: 'c10', postId: 'p5', authorId: 'u4', minutes: 200, content: 'מסכימה עם כל השלושה.' },
+]
+
+const likes: Like[] = [
+  { postId: 'p1', userId: 'u1' },
+  { postId: 'p1', userId: 'u3' },
+  { postId: 'p1', userId: 'u5' },
+  { postId: 'p2', userId: 'u1' },
+  { postId: 'p2', userId: 'u2' },
+  { postId: 'p3', userId: 'u4' },
+  { postId: 'p4', userId: 'u1' },
+  { postId: 'p4', userId: 'u2' },
+  { postId: 'p5', userId: 'u2' },
+  { postId: 'p5', userId: 'u3' },
+  { postId: 'p5', userId: 'u4' },
+  { postId: 'p7', userId: 'u5' },
+  { postId: 'p8', userId: 'u3' },
+  { postId: 'p9', userId: 'u1' },
+  { postId: 'p10', userId: 'u2' },
+]
+
+type Post = { id: string; authorId: string; content: string; createdAt: string; updatedAt: string }
+type Answer = { status: number; body?: unknown }
+
+let state = fresh()
+let failures: { method: string; path: RegExp; answer: Answer }[] = []
+let gate: Promise<void> | null = null
+let down = false
+/** Every request the screens made, as "METHOD /path". */
+export const requests: string[] = []
+
+function fresh() {
+  const at = (minutes: number) => new Date(Date.now() - minutes * 60_000).toISOString()
+  return {
+    posts: posts.map(({ minutes, ...post }): Post => ({ ...post, createdAt: at(minutes), updatedAt: at(minutes) })),
+    comments: comments.map(({ minutes, ...comment }) => ({ ...comment, createdAt: at(minutes) })),
+    likes: likes.map((like) => ({ ...like })),
+    nextId: 1,
+  }
+}
+
+/** Controls for tests. `reset` runs after every test (test/setup.ts). */
+export const server = {
+  reset() {
+    state = fresh()
+    failures = []
+    gate = null
+    down = false
+    requests.length = 0
+  },
+  /** The next matching request gets this answer instead. */
+  failNext(method: string, path: RegExp, answer: Answer = { status: 500, body: errorBody('server_error', 'משהו השתבש. נסה שוב.') }) {
+    failures.push({ method, path, answer })
+  },
+  /** The server stops answering: fetch fails, like a server that is not running. */
+  goDown() {
+    down = true
+  },
+  comeBack() {
+    down = false
+  },
+  /** Requests wait until the returned function is called, to see the loading state. */
+  hold() {
+    let release = () => {}
+    gate = new Promise((resolve) => (release = () => { gate = null; resolve() }))
+    return release
+  },
+  /** Removes every post, for the empty feed. */
+  removeAllPosts() {
+    state.posts = []
+  },
+}
+
+const errorBody = (code: string, message: string) => ({ error: { code, message } })
+const notFound: Answer = { status: 404, body: errorBody('not_found', 'לא נמצא.') }
+const author = (id: string) => {
+  const { bio: _bio, ...rest } = users.find((user) => user.id === id)!
+  return rest
+}
+const newest = (a: Post, b: Post) => b.createdAt.localeCompare(a.createdAt) || b.id.localeCompare(a.id)
+
+function toPost(post: Post) {
+  return {
+    ...post,
+    authorId: undefined,
+    author: author(post.authorId),
+    likeCount: state.likes.filter((like) => like.postId === post.id).length,
+    commentCount: state.comments.filter((comment) => comment.postId === post.id).length,
+    likedByMe: state.likes.some((like) => like.postId === post.id && like.userId === ME),
+  }
+}
+
+function page(list: Post[], cursor: string | null): Answer {
+  const sorted = list.toSorted(newest)
+  const index = cursor ? sorted.findIndex((post) => post.id === cursor) : -1
+  // Like the real server: an unknown cursor is a bad request.
+  if (cursor && index < 0) return { status: 400, body: errorBody('bad_request', 'הבקשה לא תקינה.') }
+  const start = index + 1
+  const items = sorted.slice(start, start + PAGE_SIZE)
+  const next = start + PAGE_SIZE < sorted.length ? items.at(-1)!.id : null
+  return { status: 200, body: { items: items.map(toPost), nextCursor: next } }
+}
+
+function likeState(postId: string): Answer {
+  const { likeCount, likedByMe } = toPost(state.posts.find((post) => post.id === postId)!)
+  return { status: 200, body: { likeCount, likedByMe } }
+}
+
+function contentError(content: unknown, max: number): Answer | null {
+  if (typeof content !== 'string' || content.trim() === '') return { status: 400, body: errorBody('validation', 'צריך לכתוב משהו.') }
+  if (content.trim().length > max) {
+    return { status: 400, body: errorBody('validation', `אפשר לכתוב עד ${max.toLocaleString('en-US')} תווים.`) }
+  }
+  return null
+}
+
+function answer(method: string, url: URL, body: { content?: unknown }): Answer {
+  const path = url.pathname
+  const cursor = url.searchParams.get('cursor')
+  const route = (pattern: string) => path.match(new RegExp(`^/api${pattern}$`))?.slice(1).map(decodeURIComponent)
+  const findPost = (id: string) => state.posts.find((post) => post.id === id)
+  let match: string[] | undefined
+
+  if (method === 'GET' && route('/me')) {
+    return { status: 200, body: users.find((user) => user.id === ME) }
+  }
+  if (method === 'GET' && (match = route('/users/([^/]+)'))) {
+    const user = users.find((item) => item.id === match![0])
+    if (!user) return notFound
+    return { status: 200, body: { ...user, postCount: state.posts.filter((post) => post.authorId === user.id).length } }
+  }
+  if (method === 'GET' && (match = route('/users/([^/]+)/posts'))) {
+    if (!users.some((user) => user.id === match![0])) return notFound
+    return page(state.posts.filter((post) => post.authorId === match![0]), cursor)
+  }
+  if (method === 'GET' && route('/posts')) return page(state.posts, cursor)
+  if (method === 'POST' && route('/posts')) {
+    const problem = contentError(body.content, 2000)
+    if (problem) return problem
+    const now = new Date().toISOString()
+    const post = { id: `new${state.nextId++}`, authorId: ME, content: String(body.content).trim(), createdAt: now, updatedAt: now }
+    state.posts.push(post)
+    return { status: 201, body: toPost(post) }
+  }
+  if ((match = route('/posts/([^/]+)'))) {
+    const post = findPost(match[0])
+    if (!post) return notFound
+    if (method === 'GET') return { status: 200, body: toPost(post) }
+  }
+  if ((match = route('/posts/([^/]+)/comments'))) {
+    if (!findPost(match[0])) return notFound
+    if (method === 'GET') {
+      const list = state.comments.filter((comment) => comment.postId === match![0]).toSorted((a, b) => a.createdAt.localeCompare(b.createdAt))
+      return { status: 200, body: list.map(({ authorId, ...comment }) => ({ ...comment, author: author(authorId) })) }
+    }
+  }
+  if ((match = route('/posts/([^/]+)/like'))) {
+    const postId = match[0]
+    if (!findPost(postId)) return notFound
+    const mine = (like: Like) => like.postId === postId && like.userId === ME
+    if (method === 'PUT') {
+      if (!state.likes.some(mine)) state.likes.push({ postId, userId: ME })
+      return likeState(postId)
+    }
+    if (method === 'DELETE') {
+      state.likes = state.likes.filter((like) => !mine(like))
+      return likeState(postId)
+    }
+  }
+  return notFound
+}
+
+/** Stands in for `fetch` in the screen tests. */
+export async function fakeFetch(input: RequestInfo | URL, init: RequestInit = {}) {
+  const url = new URL(String(input), 'http://localhost')
+  const method = (init.method ?? 'GET').toUpperCase()
+  requests.push(`${method} ${url.pathname}${url.search}`)
+  if (gate) await gate
+  if (down) throw new TypeError('Failed to fetch')
+  const failure = failures.findIndex((item) => item.method === method && item.path.test(url.pathname))
+  const body = typeof init.body === 'string' ? JSON.parse(init.body) : {}
+  const result = failure >= 0 ? failures.splice(failure, 1)[0].answer : answer(method, url, body)
+  if (result.status === 204) return new Response(null, { status: 204 })
+  return new Response(JSON.stringify(result.body), { status: result.status, headers: { 'content-type': 'application/json' } })
+}

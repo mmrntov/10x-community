@@ -1,5 +1,6 @@
-import { NavLink, Outlet } from 'react-router'
-import { getCurrentUser } from '../mocks/api'
+import { useEffect } from 'react'
+import { NavLink, Outlet, useLocation } from 'react-router'
+import { useMe } from '../api/meContext'
 
 const icons = {
   feed: 'M4 5h16v5H4zM4 14h16v5H4z',
@@ -8,10 +9,16 @@ const icons = {
 
 /** The frame of every screen: a header, the page, and a navigation bar (bottom bar on phones). */
 export function Layout() {
-  const me = getCurrentUser()
+  const { me, failed, retry } = useMe()
+  const { pathname } = useLocation()
+  // If the server did not say who the current user is, ask again on every move to another screen.
+  useEffect(() => {
+    if (failed) retry()
+  }, [pathname]) // oxlint-disable-line react-hooks/exhaustive-deps
+  // "My profile" appears once the server has said who the current user is.
   const links = [
     { to: '/', label: 'Feed', icon: icons.feed, end: true },
-    { to: `/users/${me.id}`, label: 'הפרופיל שלי', icon: icons.profile, end: false },
+    ...(me ? [{ to: `/users/${me.id}`, label: 'הפרופיל שלי', icon: icons.profile, end: false }] : []),
   ]
   return (
     <>

@@ -192,7 +192,7 @@
 | `DATABASE_URL` | connection string של PostgreSQL. ב-Neon, הכתובת מ-"Connect" |
 | `PORT` | הפורט של השרת. ברירת המחדל היא 3000 |
 
-ל-Frontend אין משתני סביבה. בזמן פיתוח, Vite מעביר כל בקשה ל-`/api` אל `http://localhost:3000`.
+ל-Frontend אין משתני סביבה. בזמן פיתוח (`npm run dev`), וגם בבדיקה של הגרסה הבנויה (`npm run preview`), Vite מעביר כל בקשה ל-`/api` אל `http://localhost:3000`.
 
 **פקודות**
 
