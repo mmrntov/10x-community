@@ -29,7 +29,7 @@ describe('mock data (specs/stage-1.md)', () => {
       expect(userIds).toContain(like.userId)
     }
     expect(new Set(likes.map((like) => `${like.postId}/${like.userId}`)).size).toBe(likes.length)
-    expect(ids(users).size + ids(posts).size + ids(comments).size).toBe(27)
+    for (const list of [users, posts, comments]) expect(ids(list).size).toBe(list.length)
   })
 
   test('includes every edge case', () => {
@@ -67,7 +67,15 @@ describe('mock api', () => {
   test('unknown ids return nothing', () => {
     expect(getPost('nope')).toBeNull()
     expect(getUser('nope')).toBeNull()
+    expect(getUserPosts('nope')).toEqual([])
+  })
+
+  test('a user without posts gets an empty list', () => {
+    expect(getUser('u4')).not.toBeNull()
     expect(getUserPosts('u4')).toEqual([])
+  })
+
+  test('the current user is the first user', () => {
     expect(getCurrentUser().id).toBe('u1')
   })
 })

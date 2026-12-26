@@ -1,9 +1,6 @@
 // All mock data for stage 1, in one place (specs/stage-1.md). Screens never import this file directly.
 import type { Comment, Like, Post, User } from './types'
 
-/** The signed-in user until stage 3 adds real sign-in. */
-export const currentUserId = 'u1'
-
 export const users: User[] = [
   { id: 'u1', name: 'דנה לוי', avatarUrl: '/avatars/u1.svg', bio: 'מפתחת Frontend, לומדת לבנות עם AI.' },
   {
@@ -16,6 +13,9 @@ export const users: User[] = [
   { id: 'u4', name: 'מיכל אברהם', avatarUrl: '/avatars/u4.svg', bio: 'עוד לא פרסמתי כלום, אבל אני קוראת הכול.' },
   { id: 'u5', name: 'יוסי מזרחי', avatarUrl: '/avatars/u5.svg', bio: 'Backend, מסדי נתונים ו-DevOps.' },
 ]
+
+/** The signed-in user until stage 3 adds real sign-in: the first user in the list. */
+export const currentUserId = users[0].id
 
 export const posts: Post[] = [
   { id: 'p1', authorId: 'u2', minutesAgo: 12, content: 'סיימתי היום את התרגיל של ה-subagents. מי עוד הצליח לגרום ל-reviewer למצוא באגים אמיתיים?' },

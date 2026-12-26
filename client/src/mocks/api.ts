@@ -6,12 +6,18 @@ import type { CommentView, Post, PostView, User } from './types'
 const loadedAt = Date.now()
 const toDate = (minutesAgo: number) => new Date(loadedAt - minutesAgo * 60_000)
 
+function findUser(id: string): User {
+  const user = users.find((item) => item.id === id)
+  if (!user) throw new Error(`Mock data refers to a missing user: ${id}`)
+  return user
+}
+
 const byNewest = (a: { minutesAgo: number }, b: { minutesAgo: number }) => a.minutesAgo - b.minutesAgo
 
 function toView(post: Post): PostView {
   return {
     id: post.id,
-    author: users.find((user) => user.id === post.authorId)!,
+    author: findUser(post.authorId),
     content: post.content,
     createdAt: toDate(post.minutesAgo),
     likeCount: likes.filter((like) => like.postId === post.id).length,
@@ -21,7 +27,7 @@ function toView(post: Post): PostView {
 }
 
 export function getCurrentUser(): User {
-  return users.find((user) => user.id === currentUserId)!
+  return findUser(currentUserId)
 }
 
 export function getUser(id: string): User | null {
@@ -50,7 +56,7 @@ export function getComments(postId: string): CommentView[] {
     .toSorted((a, b) => b.minutesAgo - a.minutesAgo)
     .map((comment) => ({
       id: comment.id,
-      author: users.find((user) => user.id === comment.authorId)!,
+      author: findUser(comment.authorId),
       content: comment.content,
       createdAt: toDate(comment.minutesAgo),
     }))
