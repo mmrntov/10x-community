@@ -27,6 +27,29 @@ describe('writing a post (criterion 13)', () => {
     expect(screen.getAllByRole('article')).toHaveLength(12)
   })
 
+  test('two new posts in a row: the latest is first', async () => {
+    renderAt('/')
+    await userEvent.type(box(), 'ראשון')
+    await publish()
+    await userEvent.type(box(), 'שני')
+    await publish()
+    const cards = screen.getAllByRole('article')
+    expect(cards[0]).toHaveTextContent('שני')
+    expect(cards[1]).toHaveTextContent('ראשון')
+  })
+
+  test('after an error the cursor goes back to the box', async () => {
+    renderAt('/')
+    await publish()
+    expect(box()).toHaveFocus()
+    expect(box()).toHaveAttribute('aria-invalid', 'true')
+  })
+
+  test('the empty-state address hides the form', () => {
+    renderAt('/?empty=1')
+    expect(screen.queryByRole('textbox')).toBeNull()
+  })
+
   test('accepts at most 2,000 characters and shows a counter', async () => {
     renderAt('/')
     await userEvent.click(box())

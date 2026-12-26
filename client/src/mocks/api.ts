@@ -107,13 +107,15 @@ export function createPost(content: string): { error: string } | { post: PostVie
   if (content.trim() === '') return { error: 'צריך לכתוב משהו.' }
   if (content.length > MAX_POST_LENGTH) return { error: `אפשר לכתוב עד ${MAX_POST_LENGTH.toLocaleString('he')} תווים.` }
   const post: StoredPost = { id: `new${state.nextId++}`, authorId: currentUserId, content, createdAt: new Date() }
-  state.posts = [...state.posts, post]
+  // Newest first in the list too, so posts created in the same millisecond keep their order.
+  state.posts = [post, ...state.posts]
   changed()
   return { post: toView(post) }
 }
 
 /** Bonus: like a post, or take the like back. */
 export function toggleLike(postId: string) {
+  if (!state.posts.some((post) => post.id === postId)) return
   const mine = (like: Like) => like.postId === postId && like.userId === currentUserId
   state.likes = state.likes.some(mine)
     ? state.likes.filter((like) => !mine(like))
