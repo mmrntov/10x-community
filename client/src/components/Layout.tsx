@@ -33,7 +33,7 @@ export function Layout() {
             className="fixed inset-x-0 bottom-0 z-10 flex border-t border-white/20 bg-brand-dark pb-[env(safe-area-inset-bottom)] md:static md:border-0 md:pb-0">
             {links.map((link) => (
               <NavLink key={link.to} to={link.to} end={link.end}
-                className="flex min-h-14 flex-1 flex-col items-center justify-center gap-1 px-4 text-xs aria-[current=page]:font-semibold aria-[current=page]:text-spark md:min-h-11 md:flex-none md:flex-row md:gap-2 md:text-sm md:hover:underline">
+                className="flex min-h-14 flex-1 flex-col items-center justify-center gap-1 whitespace-nowrap px-1 text-xs md:px-4 aria-[current=page]:font-semibold aria-[current=page]:text-spark md:min-h-11 md:flex-none md:flex-row md:gap-2 md:text-sm md:hover:underline">
                 <svg viewBox="0 0 24 24" aria-hidden className="size-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                   <path d={link.icon} />
                 </svg>
@@ -41,7 +41,7 @@ export function Layout() {
               </NavLink>
             ))}
             <button type="button" onClick={exit} disabled={signingOut}
-              className="flex min-h-14 flex-1 flex-col items-center justify-center gap-1 px-4 text-xs md:min-h-11 md:flex-none md:flex-row md:gap-2 md:text-sm md:hover:underline">
+              className="flex min-h-14 flex-1 flex-col items-center justify-center gap-1 whitespace-nowrap px-1 text-xs md:px-4 md:min-h-11 md:flex-none md:flex-row md:gap-2 md:text-sm md:hover:underline">
               <svg viewBox="0 0 24 24" aria-hidden className="size-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                 <path d={icons.exit} />
               </svg>
