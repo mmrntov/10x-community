@@ -47,6 +47,8 @@ function PostScreen({ post, comments, change }: Data & { change: (postId: string
             {comments.map((comment) => (
               <CommentItem key={comment.id} comment={comment}
                 canDelete={!!me && (me.id === comment.author.id || me.id === post.author.id)}
+                canEdit={me?.id === comment.author.id}
+                onChange={(changed) => change(post.id, (data) => withComments(data, data.comments.map((item) => (item.id === changed.id ? changed : item))))}
                 onDeleted={(deleted) => change(post.id, (data) => withComments(data, data.comments.filter((item) => item.id !== deleted.id)))} />
             ))}
           </ul>

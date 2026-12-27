@@ -67,7 +67,11 @@ const toPost = (post: Raw<Post>): Post => ({
   createdAt: new Date(post.createdAt),
   updatedAt: new Date(post.updatedAt ?? post.createdAt),
 })
-const toComment = (comment: Raw<Comment>): Comment => ({ ...comment, createdAt: new Date(comment.createdAt) })
+const toComment = (comment: Raw<Comment>): Comment => ({
+  ...comment,
+  createdAt: new Date(comment.createdAt),
+  editedAt: comment.editedAt === null ? null : new Date(comment.editedAt),
+})
 const toPostPage = (page: Page<Raw<Post>>): Page<Post> => ({ ...page, items: page.items.map(toPost) })
 
 const id = (value: string) => encodeURIComponent(value)
@@ -105,6 +109,8 @@ export const getComments = async (postId: string) =>
   (await request<Raw<Comment>[]>('GET', `/posts/${id(postId)}/comments`)).map(toComment)
 export const createComment = async (postId: string, content: string) =>
   toComment(await request('POST', `/posts/${id(postId)}/comments`, { content }))
+export const updateComment = async (commentId: string, content: string) =>
+  toComment(await request('PATCH', `/comments/${id(commentId)}`, { content }))
 export const deleteComment = (commentId: string) => request<void>('DELETE', `/comments/${id(commentId)}`)
 
 export const likePost = (postId: string) => request<LikeState>('PUT', `/posts/${id(postId)}/like`)

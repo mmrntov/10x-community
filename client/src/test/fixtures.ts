@@ -99,7 +99,7 @@ function fresh() {
   const at = (minutes: number) => new Date(Date.now() - minutes * 60_000).toISOString()
   return {
     posts: posts.map(({ minutes, ...post }): Post => ({ ...post, createdAt: at(minutes), updatedAt: at(minutes) })),
-    comments: comments.map(({ minutes, ...comment }) => ({ ...comment, createdAt: at(minutes) })),
+    comments: comments.map(({ minutes, ...comment }) => ({ ...comment, createdAt: at(minutes), editedAt: null as string | null })),
     likes: likes.map((like) => ({ ...like })),
     nextId: 1,
     tokens: new Map<string, string>([[START_TOKEN, 'u1']]),
@@ -379,10 +379,21 @@ function answer(method: string, url: URL, body: Body, token: string | null): Ans
     if (method === 'POST') {
       const problem = contentError(body.content, 1000)
       if (problem) return problem
-      const comment = { id: `nc${state.nextId++}`, postId, authorId: ME, content: String(body.content).trim(), createdAt: new Date().toISOString() }
+      const comment = { id: `nc${state.nextId++}`, postId, authorId: ME, content: String(body.content).trim(), createdAt: new Date().toISOString(), editedAt: null }
       state.comments.push(comment)
       return { status: 201, body: view(comment) }
     }
+  }
+  if (method === 'PATCH' && (match = route('/comments/([^/]+)'))) {
+    const comment = state.comments.find((item) => item.id === match![0])
+    if (!comment) return notFound
+    if (comment.authorId !== ME) return forbidden
+    const problem = contentError(body.content, 1000)
+    if (problem) return problem
+    const content = String(body.content).trim()
+    if (content !== comment.content) Object.assign(comment, { content, editedAt: new Date().toISOString() })
+    const { authorId, ...rest } = comment
+    return { status: 200, body: { ...rest, author: author(authorId) } }
   }
   if (method === 'DELETE' && (match = route('/comments/([^/]+)'))) {
     const comment = state.comments.find((item) => item.id === match![0])
