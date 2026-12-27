@@ -209,11 +209,11 @@
 
 "אורח" הוא מי ששולח בקשה בלי token, או עם token לא תקין, שפג או שבוטל. "חבר" הוא כל משתמש מחובר.
 
-הבדיקות של הטבלה נמצאות ב-`server/test/permissions.test.ts`, חוץ מהרשמה והתחברות, שנבדקות ב-`server/test/auth.test.ts`. הבדיקה "guest" שולחת לכל endpoint בקשה בלי token, ובודקת שהתשובה 401 ושהמסד לא השתנה. השם של כל בדיקה אחרת כתוב בעמודה האחרונה.
+הבדיקות של הטבלה נמצאות ב-`server/test/permissions.test.ts`, חוץ מהרשמה והתחברות, שנבדקות ב-`server/test/auth.test.ts` וב-`server/test/google.test.ts`. הבדיקה "guest" שולחת לכל endpoint בקשה בלי token, ובודקת שהתשובה 401 ושהמסד לא השתנה. השם של כל בדיקה אחרת כתוב בעמודה האחרונה.
 
 | פעולה | מי רשאי | אורח | חבר אחר | בדיקה |
 |---|---|---|---|---|
-| `POST /api/auth/register`, `login`, `google` | כולם | מותר | | `auth.test.ts` |
+| `POST /api/auth/register`, `login`, `google` | כולם | מותר | | `auth.test.ts`, ו-`google.test.ts` ל-Google |
 | `POST /api/auth/logout` | חבר, על ה-token שלו | 401 | | "guest", "logout revokes only that token" |
 | `GET /api/me` (כולל הדואר) | חבר, רק את עצמו | 401 | אין דרך לבקש של אחר | "guest", "me is the token's user" |
 | `PATCH /api/me`, `PUT /api/me/password` | חבר, רק את עצמו | 401 | אין דרך לשנות של אחר | "guest", "an id in the body is ignored": שולחים `id` של חבר אחר בגוף, ובודקים שרק המשתמש מה-token השתנה |

@@ -204,7 +204,7 @@ function signIn(userId: string, status = 200): Answer {
   return { status, body: { token, user: me(userId) } }
 }
 
-type Body = { content?: unknown; email?: unknown; password?: unknown; name?: unknown; inviteCode?: unknown }
+type Body = { content?: unknown; email?: unknown; password?: unknown; name?: unknown; inviteCode?: unknown; credential?: unknown }
 
 /** Sign-up and sign-in, like the real server (specs/stage-3.md). */
 function authAnswer(method: string, path: string, body: Body, token: string | null): Answer | null {
@@ -220,6 +220,18 @@ function authAnswer(method: string, path: string, body: Body, token: string | nu
     }
     if (String(body.email ?? '').trim().toLowerCase() === LOGIN.email) return { status: 409, body: errorBody('conflict', 'הכתובת כבר רשומה. אפשר להתחבר.') }
     const user = { id: `nu${state.nextId++}`, name: String(body.name).trim(), avatarUrl: null, bio: null }
+    extraUsers.push(user)
+    return signIn(user.id, 201)
+  }
+  if (method === 'POST' && path === '/api/auth/google') {
+    // "google-dana" is דנה's Google account; "google-new" is an account with no user yet.
+    if (body.credential === 'google-dana') return signIn('u1')
+    if (body.credential !== 'google-new') return { status: 401, body: errorBody('invalid_credentials', 'ההתחברות עם Google נכשלה. נסו שוב.') }
+    if (!body.inviteCode) return { status: 403, body: errorBody('invite_required', 'כדי להצטרף צריך קוד הזמנה. הכניסו אותו במסך ההרשמה.') }
+    if (String(body.inviteCode).replace(/[\s-]/g, '').toUpperCase() !== INVITE_CODE) {
+      return { status: 400, body: errorBody('validation', 'קוד ההזמנה לא תקין, או שפג תוקפו.') }
+    }
+    const user = { id: `nu${state.nextId++}`, name: 'חבר מ-Google', avatarUrl: null, bio: null }
     extraUsers.push(user)
     return signIn(user.id, 201)
   }
