@@ -24,6 +24,7 @@ describe('creating a post', () => {
       id: expect.any(String),
       author: { id: DANA, name: 'דנה לוי', avatarUrl: '/avatars/u1.svg' },
       content: 'פוסט של בדיקה',
+      imageUrl: null,
       createdAt: expect.any(String),
       updatedAt: response.body.createdAt,
       likeCount: 0,

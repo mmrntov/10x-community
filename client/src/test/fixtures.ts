@@ -80,7 +80,7 @@ const likes: Like[] = [
   { postId: 'p10', userId: 'u2' },
 ]
 
-type Post = { id: string; authorId: string; content: string; createdAt: string; updatedAt: string }
+type Post = { id: string; authorId: string; content: string; imageUrl?: string | null; createdAt: string; updatedAt: string }
 type Answer = { status: number; body?: unknown }
 
 // The original users, so a profile edit in one test does not reach the next.
@@ -154,9 +154,9 @@ export const server = {
     }
   },
   /** Adds a post with this text at the top of the feed. */
-  addPost(content: string, authorId = 'u2') {
+  addPost(content: string, authorId = 'u2', imageUrl: string | null = null) {
     const time = new Date().toISOString()
-    state.posts.unshift({ id: `new${state.nextId++}`, authorId, content, createdAt: time, updatedAt: time })
+    state.posts.unshift({ id: `new${state.nextId++}`, authorId, content, imageUrl, createdAt: time, updatedAt: time })
   },
   /** Every token stops working, as when it expires: the next request gets 401. */
   expireTokens() {
@@ -181,9 +181,26 @@ const author = (id: string) => {
 }
 const newest = (a: Post, b: Post) => b.createdAt.localeCompare(a.createdAt) || b.id.localeCompare(a.id)
 
+/** Like the server: only an https:// link, or nothing (specs/extras.md, section 3). */
+function imageError(value: unknown): Answer | undefined {
+  if (value === undefined || value === null) return undefined
+  const fail = (message: string) => ({ status: 400, body: errorBody('validation', message) })
+  if (typeof value !== 'string') return fail('קישור התמונה צריך להתחיל ב-https://.')
+  const address = value.trim()
+  if (address === '') return undefined
+  let host = ''
+  try {
+    host = new URL(address).hostname
+  } catch { /* not an address */ }
+  if (!address.toLowerCase().startsWith('https://') || /\s/u.test(address) || host === '') return fail('קישור התמונה צריך להתחיל ב-https://.')
+  if (address.length > 500) return fail('קישור התמונה יכול להיות עד 500 תווים.')
+  return undefined
+}
+
 function toPost(post: Post) {
   return {
     ...post,
+    imageUrl: post.imageUrl ?? null,
     authorId: undefined,
     author: author(post.authorId),
     likeCount: state.likes.filter((like) => like.postId === post.id).length,
@@ -238,7 +255,7 @@ function signIn(userId: string, status = 200): Answer {
   return { status, body: { token, user: me(userId) } }
 }
 
-type Body = { content?: unknown; email?: unknown; password?: unknown; name?: unknown; inviteCode?: unknown; credential?: unknown; avatarUrl?: unknown; bio?: unknown; currentPassword?: unknown; newPassword?: unknown }
+type Body = { content?: unknown; imageUrl?: unknown; email?: unknown; password?: unknown; name?: unknown; inviteCode?: unknown; credential?: unknown; avatarUrl?: unknown; bio?: unknown; currentPassword?: unknown; newPassword?: unknown }
 
 /** Sign-up and sign-in, like the real server (specs/stage-3.md). */
 function authAnswer(method: string, path: string, body: Body, token: string | null): Answer | null {
@@ -356,10 +373,11 @@ function answer(method: string, url: URL, body: Body, token: string | null): Ans
     }
   }
   if (method === 'POST' && route('/posts')) {
-    const problem = contentError(body.content, 2000)
+    const problem = contentError(body.content, 2000) ?? imageError(body.imageUrl)
     if (problem) return problem
     const now = new Date().toISOString()
-    const post = { id: `new${state.nextId++}`, authorId: ME, content: String(body.content).trim(), createdAt: now, updatedAt: now }
+    const imageUrl = String(body.imageUrl ?? '').trim() || null
+    const post = { id: `new${state.nextId++}`, authorId: ME, content: String(body.content).trim(), imageUrl, createdAt: now, updatedAt: now }
     state.posts.push(post)
     return { status: 201, body: toPost(post) }
   }
@@ -369,9 +387,10 @@ function answer(method: string, url: URL, body: Body, token: string | null): Ans
     if (method === 'GET') return { status: 200, body: toPost(post) }
     if (post.authorId !== ME) return forbidden
     if (method === 'PATCH') {
-      const problem = contentError(body.content, 2000)
+      const problem = contentError(body.content, 2000) ?? imageError(body.imageUrl)
       if (problem) return problem
       post.content = String(body.content).trim()
+      if ('imageUrl' in body) post.imageUrl = String(body.imageUrl ?? '').trim() || null
       post.updatedAt = new Date(Date.now() + 1000).toISOString()
       return { status: 200, body: toPost(post) }
     }

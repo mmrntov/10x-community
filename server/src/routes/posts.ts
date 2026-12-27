@@ -3,7 +3,7 @@ import { userIdOf } from '../auth/requireUser.ts'
 import { prisma } from '../db.ts'
 import { forbidden, notFound } from '../errors.ts'
 import { findPost, listPosts, postFields, toPost } from '../posts.ts'
-import { contentSchema, parseBody } from '../validation.ts'
+import { contentSchema, imageUrlOf, parseBody } from '../validation.ts'
 
 export const MAX_POST_LENGTH = 2000
 const postBody = contentSchema(MAX_POST_LENGTH)
@@ -22,8 +22,9 @@ postsRouter.get('/posts/:id', async (request, response) => {
 
 postsRouter.post('/posts', async (request, response) => {
   const { content } = parseBody(postBody, request.body)
+  const imageUrl = imageUrlOf(request.body) ?? null
   const me = userIdOf(request)
-  const row = await prisma.post.create({ data: { authorId: me, content }, select: postFields(me) })
+  const row = await prisma.post.create({ data: { authorId: me, content, imageUrl }, select: postFields(me) })
   response.status(201).json(toPost(row))
 })
 
@@ -43,7 +44,9 @@ postsRouter.patch('/posts/:id', async (request, response) => {
   // 404 and 403 come before 400: nobody learns whether their text was valid for a post they may not edit.
   if (!(await prisma.post.count({ where: mine }))) await explainNoChange(id)
   const { content } = parseBody(postBody, request.body)
-  const { count } = await prisma.post.updateMany({ where: mine, data: { content } })
+  // Not sent: the picture stays as it is.
+  const imageUrl = imageUrlOf(request.body)
+  const { count } = await prisma.post.updateMany({ where: mine, data: { content, ...(imageUrl !== undefined && { imageUrl }) } })
   const post = count ? await findPost(id, me) : null
   if (!post) await explainNoChange(id)
   response.json(post)

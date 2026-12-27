@@ -101,9 +101,10 @@ export const getMembers = () => request<{ items: Member[] }>('GET', '/users')
 export const follow = (userId: string) => request<FollowState>('PUT', `/users/${id(userId)}/follow`)
 export const unfollow = (userId: string) => request<FollowState>('DELETE', `/users/${id(userId)}/follow`)
 export const getPost = async (postId: string) => toPost(await request('GET', `/posts/${id(postId)}`))
-export const createPost = async (content: string) => toPost(await request('POST', '/posts', { content }))
-export const updatePost = async (postId: string, content: string) =>
-  toPost(await request('PATCH', `/posts/${id(postId)}`, { content }))
+export const createPost = async (content: string, imageUrl = '') => toPost(await request('POST', '/posts', { content, imageUrl }))
+/** Sends the text and the picture link together. An empty link removes the picture. */
+export const updatePost = async (postId: string, content: string, imageUrl: string) =>
+  toPost(await request('PATCH', `/posts/${id(postId)}`, { content, imageUrl }))
 export const deletePost = (postId: string) => request<void>('DELETE', `/posts/${id(postId)}`)
 
 export const getComments = async (postId: string) =>
