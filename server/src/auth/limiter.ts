@@ -51,6 +51,14 @@ export class AttemptLimiter {
     return true
   }
 
+  /** Takes back one counted attempt, e.g. when a counted sign-in turned out right. An empty entry frees its place. */
+  undo(key: string, now = Date.now()) {
+    const entry = this.live(key, now)
+    if (!entry) return
+    entry.count -= 1
+    if (entry.count <= 0) this.entries.delete(key)
+  }
+
   reset(key: string) {
     this.entries.delete(key)
   }
@@ -58,6 +66,13 @@ export class AttemptLimiter {
 
 /** One set of counters per app, so every test file starts with empty counts. */
 export const newLimits = () => ({
+  /**
+   * Sign-in attempts per IP address, counted before the check; a right password takes its own back.
+   * 30 in 15 minutes, against one password tried on many addresses. Checked first, so a blocked IP adds nothing else.
+   */
+  loginIp: new AttemptLimiter(30),
+  /** Sign-in attempts per email address (normalized like sign-up), counted the same way: 5 in 15 minutes. */
+  loginEmail: new AttemptLimiter(5),
   /** Wrong current password when changing it, per user: 5 in 15 minutes. */
   passwordChange: new AttemptLimiter(5),
 })

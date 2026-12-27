@@ -3,6 +3,7 @@ import { Router } from 'express'
 import { z } from 'zod'
 import { google, nameFromGoogle, pictureFromGoogle } from '../auth/google.ts'
 import { claimInviteCode, INVALID_INVITE } from '../auth/inviteCodes.ts'
+import type { Limits } from '../auth/limiter.ts'
 import { hashPassword, passwordMatches } from '../auth/passwords.ts'
 import { requireUser } from '../auth/requireUser.ts'
 import { issueToken } from '../auth/tokens.ts'
@@ -84,9 +85,29 @@ authRouter.post('/auth/register', async (request, response) => {
 
 authRouter.post('/auth/login', async (request, response) => {
   const { email, password } = parseBody(loginBody, request.body)
-  const user = await prisma.user.findUnique({ where: { email }, select: { id: true, tokenVersion: true, passwordHash: true } })
+  // Bonus (specs/stage-3.md): each attempt is counted before the password check, so parallel guesses cannot slip by.
+  const limits = request.app.locals.limits as Limits
+  const ip = request.ip ?? 'unknown'
+  // The IP first: a blocked IP then never adds email entries, so one IP cannot fill the table and block everyone.
+  if (!limits.loginIp.tryAttempt(ip)) throw new HttpError('rate_limited')
+  if (!limits.loginEmail.tryAttempt(email)) {
+    limits.loginIp.undo(ip)
+    throw new HttpError('rate_limited')
+  }
+  let user
+  try {
+    user = await prisma.user.findUnique({ where: { email }, select: { id: true, tokenVersion: true, passwordHash: true } })
+  } catch (error) {
+    // A database error is not a wrong password: take the attempt back.
+    limits.loginIp.undo(ip)
+    limits.loginEmail.undo(email)
+    throw error
+  }
   // The same check and the same message whether the address or the password is wrong.
   if (!(await passwordMatches(user?.passwordHash, password)) || !user) throw new HttpError('invalid_credentials')
+  // A right password: this attempt was not a failure.
+  limits.loginEmail.reset(email)
+  limits.loginIp.undo(ip)
   response.json(await signedIn(user))
 })
 

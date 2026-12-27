@@ -35,3 +35,22 @@ describe('the attempt counter', () => {
     expect(limiter.isBlocked('new-key', 1000)).toBe(false)
   })
 })
+
+describe('undo', () => {
+  test('takes back one attempt', () => {
+    const limiter = new AttemptLimiter(2, 1000)
+    limiter.tryAttempt('a', 0)
+    limiter.tryAttempt('a', 0)
+    expect(limiter.tryAttempt('a', 0)).toBe(false)
+    limiter.undo('a', 0)
+    expect(limiter.tryAttempt('a', 0)).toBe(true)
+  })
+
+  test('an entry back at 0 frees its place in a full table', () => {
+    const limiter = new AttemptLimiter(5, 1000, 1)
+    limiter.tryAttempt('a', 0)
+    expect(limiter.tryAttempt('b', 0)).toBe(false)
+    limiter.undo('a', 0)
+    expect(limiter.tryAttempt('b', 0)).toBe(true)
+  })
+})
