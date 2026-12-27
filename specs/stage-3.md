@@ -180,7 +180,7 @@
 | `POST /api/auth/google` | `{ credential, inviteCode? }` | 200 (משתמש קיים) או 201 (חדש): `{ token, user }` | 400 (קוד לא תקין), 401, 403 (`invite_required`) |
 | `POST /api/auth/logout` | | 204 | 401 |
 | `PATCH /api/me` | `{ name?, avatarUrl?, bio? }` | 200: המשתמש המעודכן | 400, 401 |
-| `PUT /api/me/password` | `{ currentPassword, newPassword }` | 200: `{ token }` | 400, 401, 403 |
+| `PUT /api/me/password` | `{ currentPassword, newPassword }` | 200: `{ token }` | 400, 401, 403, 429 |
 | `PUT /api/users/:id/follow` | | 200: `{ followerCount, followedByMe }` | 400 (עצמי, `validation`), 401, 404 |
 | `DELETE /api/users/:id/follow` | | 200: `{ followerCount, followedByMe }` | 401, 404 |
 | `GET /api/feed/following?cursor=` | | 200: דף של פוסטים | 400, 401 |

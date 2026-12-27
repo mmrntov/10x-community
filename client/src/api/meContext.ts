@@ -10,6 +10,8 @@ export type Session = {
   /** The server stopped accepting the token: sign-in shows "פג תוקף ההתחברות". */
   expired?: boolean
   signIn: (token: string, user: Me) => void
+  /** After editing the profile or changing the password: the new details, and a new token if there is one. */
+  update: (user: Me, token?: string) => void
   signOut: () => Promise<void>
   retry: () => void
 }
@@ -18,6 +20,7 @@ export const MeContext = createContext<Session>({
   status: 'signedOut',
   me: null,
   signIn: () => {},
+  update: () => {},
   signOut: async () => {},
   retry: () => {},
 })

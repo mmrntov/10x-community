@@ -1,4 +1,5 @@
 import express, { type Router } from 'express'
+import { newLimits } from './auth/limiter.ts'
 import { requireUser } from './auth/requireUser.ts'
 import { errorHandler, unknownRoute } from './errors.ts'
 
@@ -11,6 +12,7 @@ type Routers = { publicRouters?: Router[]; routers?: Router[] }
 export function createApp({ publicRouters = [], routers = [] }: Routers = {}) {
   const app = express()
   app.disable('x-powered-by')
+  app.locals.limits = newLimits()
   app.use(express.json({ limit: '100kb' }))
   for (const router of publicRouters) app.use('/api', router)
   app.use('/api', requireUser)

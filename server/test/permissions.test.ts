@@ -3,6 +3,7 @@ import { randomBytes, randomUUID } from 'node:crypto'
 import { SignJWT } from 'jose'
 import request from 'supertest'
 import { afterAll, beforeAll, describe, expect, test } from 'vitest'
+import { hashPassword } from '../src/auth/passwords.ts'
 import { issueToken } from '../src/auth/tokens.ts'
 import { prisma } from '../src/db.ts'
 import { app, as, cleanUp, created, otherUser, tokenFor } from './helpers.ts'
@@ -35,6 +36,8 @@ const counts = async () =>
 const endpoints = () => [
   ['POST', '/api/auth/logout'],
   ['GET', '/api/me'],
+  ['PATCH', '/api/me', { name: 'אורח' }],
+  ['PUT', '/api/me/password', { currentPassword: 'x-x-x-x-x', newPassword: 'y-y-y-y-y-y' }],
   ['GET', '/api/posts'],
   ['GET', `/api/posts/${post.id}`],
   ['GET', `/api/posts/${post.id}/comments`],
@@ -141,6 +144,24 @@ describe('another member', () => {
     expect((await (await as(stranger.id)).delete(`/api/comments/${own.id}`)).status).toBe(204)
     const theirs = await prisma.comment.create({ data: { postId: post.id, authorId: stranger.id, content: 'על הפוסט שלו' } })
     expect((await (await as(author.id)).delete(`/api/comments/${theirs.id}`)).status).toBe(204)
+  })
+
+  test('an id in the body is ignored: only the token\'s user changes, for the profile and the password', async () => {
+    const api = await as(stranger.id)
+    const response = await api.patch('/api/me').send({ id: author.id, name: 'ניסיון', email: 'x@example.com', passwordHash: 'x' })
+    expect(response.body.id).toBe(stranger.id)
+    const theirs = await prisma.user.findUniqueOrThrow({ where: { id: author.id } })
+    expect(theirs.name).toBe('משתמש בדיקה')
+    const mine = await prisma.user.findUniqueOrThrow({ where: { id: stranger.id } })
+    expect(mine.email).toBeNull()
+    expect(mine.passwordHash).toBeNull()
+    // A real password change, with the author's id in the body: only the stranger's password changes.
+    await prisma.user.update({ where: { id: stranger.id }, data: { passwordHash: await hashPassword('strangers-made-up-password') } })
+    const change = await api.put('/api/me/password').send({ id: author.id, currentPassword: 'strangers-made-up-password', newPassword: 'a-new-made-up-password' })
+    expect(change.status).toBe(200)
+    const after = await prisma.user.findUniqueOrThrow({ where: { id: author.id } })
+    expect([after.passwordHash, after.tokenVersion]).toEqual([theirs.passwordHash, theirs.tokenVersion])
+    expect((await prisma.user.findUniqueOrThrow({ where: { id: stranger.id } })).tokenVersion).toBe(mine.tokenVersion + 1)
   })
 
   test("the author is the token's user: an authorId in the body is ignored, for posts and comments", async () => {

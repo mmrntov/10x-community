@@ -38,6 +38,10 @@ export function MeProvider({ children }: { children: React.ReactNode }) {
       saveToken(token)
       setState({ status: 'signedIn', me })
     },
+    update(me: Me, token?: string) {
+      if (token) saveToken(token)
+      setState({ status: 'signedIn', me })
+    },
     async signOut() {
       try {
         await logout()
