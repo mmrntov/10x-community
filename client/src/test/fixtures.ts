@@ -317,7 +317,7 @@ function answer(method: string, url: URL, body: Body, token: string | null): Ans
     const byName = new Intl.Collator(['he', 'en'], { sensitivity: 'base' })
     const items = allUsers()
       .map((user) => ({ ...user, followedByMe: followState(user.id).followedByMe }))
-      .toSorted((a, b) => byName.compare(a.name, b.name) || a.id.localeCompare(b.id))
+      .toSorted((a, b) => byName.compare(a.name, b.name) || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0))
     return { status: 200, body: { items } }
   }
   if (method === 'GET' && (match = route('/users/([^/]+)'))) {

@@ -36,7 +36,7 @@ export function MembersPage() {
               {member.bio && <p dir="auto" className="text-sm text-muted wrap-anywhere">{shortBio(member.bio)}</p>}
             </div>
             {me && member.id !== me.id && (
-              <FollowButton user={member} named className="shrink-0"
+              <FollowButton user={member} named className="max-w-32 shrink-0"
                 onChange={({ followedByMe }) => setMember(member.id, { followedByMe })} />
             )}
           </li>

@@ -29,6 +29,8 @@ describe('members page', () => {
     await userEvent.click(within(noam).getByRole('button', { name: 'מעקב: Noam Cohen' }))
     expect(await within(noam).findByRole('button', { name: 'מעקב פעיל: Noam Cohen' })).toBeInTheDocument()
     expect(requests).toContain('PUT /api/users/u3/follow')
+    // The personal Feed's empty message uses how many people I follow, so me is loaded again.
+    expect(requests.filter((line) => line === 'GET /api/me').length).toBeGreaterThanOrEqual(2)
   })
 
   test('the description is one short line, and a member without one has none', async () => {

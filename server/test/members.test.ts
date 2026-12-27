@@ -30,6 +30,12 @@ describe('GET /api/users', () => {
     }
   })
 
+  test('the same name, in capitals or small letters: by id', async () => {
+    const twins = [await member('dana'), await member('Dana')]
+    const ids = (await api.get('/api/users')).body.items.map((item: Member) => item.id).filter((id: string) => twins.some((twin) => twin.id === id))
+    expect(ids).toEqual(twins.map((twin) => twin.id).toSorted())
+  })
+
   test('no email, Google or sign-in details, even for a member who has them', async () => {
     const secretish = await member('עם פרטים', {
       email: `${randomUUID()}@example.com`, googleSub: randomUUID(), googleEmail: `${randomUUID()}@example.com`, passwordHash: 'not-a-real-hash',
