@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react'
-import { deleteComment, MAX_COMMENT_LENGTH, updateComment } from '../api/client'
+import { ApiError, deleteComment, MAX_COMMENT_LENGTH, updateComment } from '../api/client'
 import type { Comment } from '../api/types'
 import { errorMessage } from '../errorMessage'
 import { AuthorLine } from './AuthorLine'
@@ -54,7 +54,15 @@ export function CommentItem({ comment, canDelete, canEdit, onDeleted, onChange }
                 initialText={comment.content} submitLabel="שמירה" autoFocus className="mt-1" onCancel={stopEditing}
                 onSubmit={async (text) => {
                   // The same text changes nothing, so no request and no "(נערך)".
-                  if (text.trim() !== comment.content) onChange(await updateComment(comment.id, text))
+                  if (text.trim() !== comment.content) {
+                    try {
+                      onChange(await updateComment(comment.id, text))
+                    } catch (failure) {
+                      // Deleted in the meantime (by the post's author, or in another tab): it leaves the list.
+                      if (failure instanceof ApiError && failure.status === 404) return onDeleted(comment)
+                      throw failure
+                    }
+                  }
                   stopEditing()
                 }} />
             ) : (

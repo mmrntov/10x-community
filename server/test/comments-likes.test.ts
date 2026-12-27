@@ -125,8 +125,12 @@ describe('editing a comment (specs/extras.md)', () => {
     expect((await prisma.comment.findUniqueOrThrow({ where: { id: body.id } })).content).toBe('מקור')
   })
 
-  test('an unknown comment → 404', async () => {
+  test('an unknown comment, or one deleted before the change → 404', async () => {
     expect((await api.patch('/api/comments/no-such-comment').send({ content: 'x' })).status).toBe(404)
+    const post = await newPost()
+    const { body } = await api.post(`/api/posts/${post.id}/comments`).send({ content: 'תימחק' })
+    expect((await api.delete(`/api/comments/${body.id}`)).status).toBe(204)
+    expect((await api.patch(`/api/comments/${body.id}`).send({ content: 'מאוחר מדי' })).status).toBe(404)
   })
 })
 

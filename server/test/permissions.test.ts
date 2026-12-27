@@ -74,6 +74,7 @@ describe('guest: no token', () => {
     }
     expect(await counts()).toEqual(before)
     expect((await prisma.post.findUniqueOrThrow({ where: { id: post.id } })).content).toBe('פוסט לבדיקת הרשאות')
+    expect(await prisma.comment.findUniqueOrThrow({ where: { id: comment.id } })).toMatchObject({ content: 'תגובה', editedAt: null })
   })
 })
 

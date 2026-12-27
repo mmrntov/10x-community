@@ -1,5 +1,5 @@
 // Editing a comment (specs/extras.md, section 5). In the fixtures, the signed-in user is u1 (דנה).
-import { screen, within } from '@testing-library/react'
+import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, test } from 'vitest'
 import { requests, server } from '../test/fixtures'
@@ -61,5 +61,15 @@ describe('editing a comment', () => {
     await userEvent.click(within(mine).getByRole('button', { name: 'שמירה' }))
     expect(await within(mine).findByText('משהו השתבש. נסה שוב.')).toBeInTheDocument()
     expect(box).toHaveValue('חדש')
+  })
+
+  test('a comment deleted while I edit it leaves the list when I save', async () => {
+    await openPost('p1')
+    const mine = item('תודה, אנסה.')
+    await userEvent.click(within(mine).getByRole('button', { name: /^עריכה/ }))
+    server.failNext('PATCH', /\/api\/comments\//, { status: 404, body: { error: { code: 'not_found', message: 'לא נמצא.' } } })
+    await userEvent.type(within(mine).getByRole('textbox'), ' עוד')
+    await userEvent.click(within(mine).getByRole('button', { name: 'שמירה' }))
+    await waitFor(() => expect(comments().queryByText(/תודה, אנסה/)).toBeNull())
   })
 })
