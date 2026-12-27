@@ -163,7 +163,9 @@ describe('another member', () => {
       expect(response.status).toBe(403)
       expect(response.body.error.code).toBe('forbidden')
     }
-    expect((await (await as(stranger.id)).patch(`/api/comments/${comment.id}`).send({ content: 'שונה' })).status).toBe(403)
+    for (const body of [{ content: 'שונה' }, { content: '' }]) {
+      expect((await (await as(stranger.id)).patch(`/api/comments/${comment.id}`).send(body)).status).toBe(403)
+    }
     expect((await prisma.comment.findUniqueOrThrow({ where: { id: own.id } })).content).toBe('של הזר')
     expect((await prisma.comment.findUniqueOrThrow({ where: { id: comment.id } })).content).toBe('תגובה')
     expect((await (await as(stranger.id)).patch(`/api/comments/${own.id}`).send({ content: 'שלי' })).status).toBe(200)
