@@ -183,9 +183,18 @@ const newest = (a: Post, b: Post) => b.createdAt.localeCompare(a.createdAt) || b
 
 /** Like the server: only an https:// link, or nothing (specs/extras.md, section 3). */
 function imageError(value: unknown): Answer | undefined {
-  const address = String(value ?? '').trim()
-  if (address === '' || address.startsWith('https://')) return undefined
-  return { status: 400, body: errorBody('validation', 'קישור התמונה צריך להתחיל ב-https://.') }
+  if (value === undefined || value === null) return undefined
+  const fail = (message: string) => ({ status: 400, body: errorBody('validation', message) })
+  if (typeof value !== 'string') return fail('קישור התמונה צריך להתחיל ב-https://.')
+  const address = value.trim()
+  if (address === '') return undefined
+  let host = ''
+  try {
+    host = new URL(address).hostname
+  } catch { /* not an address */ }
+  if (!address.toLowerCase().startsWith('https://') || /\s/u.test(address) || host === '') return fail('קישור התמונה צריך להתחיל ב-https://.')
+  if (address.length > 500) return fail('קישור התמונה יכול להיות עד 500 תווים.')
+  return undefined
 }
 
 function toPost(post: Post) {

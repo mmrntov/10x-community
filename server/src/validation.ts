@@ -32,7 +32,7 @@ export function parseBody<T>(schema: z.ZodType<T>, body: unknown): T {
 }
 
 export const MAX_IMAGE_URL_LENGTH = 500
-const IMAGE_MESSAGE = 'קישור התמונה צריך להתחיל ב-https://.'
+export const IMAGE_MESSAGE = 'קישור התמונה צריך להתחיל ב-https://.'
 
 /** An https:// address with a host. `https://` alone, or anything `new URL` refuses, is not one. */
 export function httpsUrl(value: string): boolean {
@@ -55,7 +55,10 @@ export function imageUrlOf(body: unknown): string | null | undefined {
   if (typeof value !== 'string') throw new HttpError('validation', IMAGE_MESSAGE)
   const address = value.trim()
   if (address === '') return null
-  if (!address.toLowerCase().startsWith('https://') || !httpsUrl(address)) throw new HttpError('validation', IMAGE_MESSAGE)
+  // new URL quietly drops tabs and line breaks inside an address, so they are refused here, before it.
+  if (!address.toLowerCase().startsWith('https://') || /\s/u.test(address) || !httpsUrl(address)) {
+    throw new HttpError('validation', IMAGE_MESSAGE)
+  }
   if (address.length > MAX_IMAGE_URL_LENGTH) throw new HttpError('validation', 'קישור התמונה יכול להיות עד 500 תווים.')
   if (!storable(address)) throw new HttpError('bad_request')
   return address

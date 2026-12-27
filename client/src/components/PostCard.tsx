@@ -110,7 +110,8 @@ export function PostCard({ post, onChange, onDeleted }: Props) {
           className="mt-3" onCancel={() => setMode('view')}
           onSubmit={async (text, imageUrl) => {
             // Saving the same text and picture changes nothing, so no request and no "(נערך)".
-            if (text.trim() !== post.content || imageUrl.trim() !== (post.imageUrl ?? '')) onChange(await updatePost(post.id, text, imageUrl))
+            const changed = text.trim() !== post.content || imageUrl.trim() !== (post.imageUrl ?? '')
+            if (changed) onChange(await updatePost(post.id, text, imageUrl))
             setMode('view')
           }} />
       ) : hasLink(pieces) ? (

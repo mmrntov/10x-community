@@ -40,6 +40,8 @@ describe('creating a post with a picture', () => {
     ['an address new URL refuses', 'https://exa mple.com/a.png', NOT_HTTPS],
     ['javascript:', 'javascript:alert(1)', NOT_HTTPS],
     ['a number', 5, NOT_HTTPS],
+    ['a line break inside', 'https://exa\nmple.com/a.png', NOT_HTTPS],
+    ['a space inside', 'https://example.com/a b.png', NOT_HTTPS],
     ['501 characters', `https://a.example.com/${'a'.repeat(501 - 22)}`, 'קישור התמונה יכול להיות עד 500 תווים.'],
   ])('%s → 400 with its message, and no post', async (_name, imageUrl, message) => {
     const before = await prisma.post.count({ where: { authorId: DANA } })

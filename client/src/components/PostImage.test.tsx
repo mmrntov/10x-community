@@ -64,4 +64,20 @@ describe('a picture in a post', () => {
     expect(within(post()).queryByRole('img', { name: 'תמונה מהפוסט' })).toBeNull()
     expect(requests.filter((line) => line.startsWith('PATCH'))).toHaveLength(2)
   })
+
+  test('a link error: the focus goes to the link field, which is marked, and a long link is not cut', async () => {
+    renderAt('/')
+    await screen.findAllByRole('article')
+    const link = screen.getByRole('textbox', { name: 'קישור לתמונה (לא חובה)' })
+    await userEvent.type(screen.getByRole('textbox', { name: 'פוסט חדש' }), 'חתול')
+    const long = `https://images.example.com/${'a'.repeat(500)}`
+    await userEvent.click(link)
+    await userEvent.paste(long)
+    expect(link).toHaveValue(long)
+    await userEvent.click(screen.getByRole('button', { name: 'פרסום' }))
+    expect(await screen.findByText('קישור התמונה יכול להיות עד 500 תווים.')).toBeInTheDocument()
+    expect(link).toHaveFocus()
+    expect(link).toHaveAttribute('aria-invalid', 'true')
+    expect(screen.getByRole('textbox', { name: 'פוסט חדש' })).toHaveAttribute('aria-invalid', 'false')
+  })
 })

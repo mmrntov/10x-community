@@ -146,11 +146,13 @@ describe('another member', () => {
 
   test("only the author changes a post's image: 403, and it is not added or removed", async () => {
     const api = await as(stranger.id)
-    for (const imageUrl of ['https://images.example.com/x.png', '']) {
+    // A bad link gets 403 too, not 400: nobody learns whether it was valid for a post they may not edit.
+    for (const imageUrl of ['https://images.example.com/x.png', '', 'http://x']) {
       const response = await api.patch(`/api/posts/${post.id}`).send({ content: 'פוסט לבדיקת הרשאות', imageUrl })
       expect(response.status).toBe(403)
     }
     expect((await prisma.post.findUniqueOrThrow({ where: { id: post.id } })).imageUrl).toBeNull()
+    expect((await api.patch('/api/posts/no-such-post').send({ content: 'x', imageUrl: 'http://x' })).status).toBe(404)
   })
 
   test("only the comment's author edits a comment: 403 for another member and for the post's author", async () => {
