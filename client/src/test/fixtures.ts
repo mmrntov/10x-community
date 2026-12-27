@@ -313,6 +313,13 @@ function answer(method: string, url: URL, body: Body, token: string | null): Ans
     for (const [token, userId] of state.tokens) if (userId === ME) state.tokens.delete(token)
     return { status: 200, body: { token: (signIn(ME).body as { token: string }).token } }
   }
+  if (method === 'GET' && route('/users')) {
+    const byName = new Intl.Collator(['he', 'en'], { sensitivity: 'base' })
+    const items = allUsers()
+      .map((user) => ({ ...user, followedByMe: followState(user.id).followedByMe }))
+      .toSorted((a, b) => byName.compare(a.name, b.name) || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0))
+    return { status: 200, body: { items } }
+  }
   if (method === 'GET' && (match = route('/users/([^/]+)'))) {
     const user = allUsers().find((item) => item.id === match![0])
     if (!user) return notFound
