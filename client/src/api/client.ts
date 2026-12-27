@@ -5,6 +5,11 @@ import type { AuthResult, Comment, LikeState, Me, Page, Post, Profile } from './
 export const MAX_POST_LENGTH = 2000
 export const MAX_COMMENT_LENGTH = 1000
 const GENERIC_MESSAGE = 'משהו השתבש. נסה שוב.'
+export const TIMEOUT_MESSAGE = 'השרת לא ענה. נסו שוב.'
+/** How long to wait for an answer before giving up, so a screen never waits forever. Tests make it shorter. */
+export const DEFAULT_TIMEOUT_MS = 20_000
+export const requestTimeout = { ms: DEFAULT_TIMEOUT_MS }
+const isTimeout = (failure: unknown) => (failure as { name?: string } | null)?.name === 'TimeoutError'
 
 /** A failed request. `message` is the server's Hebrew message, ready to show. Status 0: no answer at all. */
 export class ApiError extends Error {
@@ -29,12 +34,18 @@ async function request<T>(method: string, path: string, body?: unknown): Promise
       method,
       headers,
       body: body === undefined ? undefined : JSON.stringify(body),
+      signal: AbortSignal.timeout(requestTimeout.ms),
     })
-  } catch {
+  } catch (failure) {
+    if (isTimeout(failure)) throw new ApiError(0, 'timeout', TIMEOUT_MESSAGE)
     throw new ApiError(0, 'network', GENERIC_MESSAGE)
   }
   if (response.status === 204) return undefined as T
-  const data = await response.json().catch(() => null)
+  // The timeout also covers reading the answer.
+  const data = await response.json().catch((failure: unknown) => {
+    if (isTimeout(failure)) throw new ApiError(0, 'timeout', TIMEOUT_MESSAGE)
+    return null
+  })
   if (!response.ok || data === null) {
     // When the server is down, the dev proxy answers by itself, without our error shape.
     const error = data?.error

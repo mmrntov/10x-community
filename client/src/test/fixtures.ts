@@ -340,7 +340,17 @@ export async function fakeFetch(input: RequestInfo | URL, init: RequestInit = {}
   const url = new URL(String(input), 'http://localhost')
   const method = (init.method ?? 'GET').toUpperCase()
   requests.push(`${method} ${url.pathname}${url.search}`)
-  if (gate) await gate
+  if (gate) {
+    // Like a real request: a timeout stops the wait.
+    const signal = init.signal
+    await Promise.race([
+      gate,
+      new Promise((_resolve, reject) => {
+        if (signal?.aborted) reject(signal.reason)
+        signal?.addEventListener('abort', () => reject(signal.reason), { once: true })
+      }),
+    ])
+  }
   if (down) throw new TypeError('Failed to fetch')
   const failure = failures.findIndex((item) => item.method === method && item.path.test(url.pathname))
   const body = typeof init.body === 'string' ? JSON.parse(init.body) : {}

@@ -1,6 +1,7 @@
 import '@testing-library/jest-dom/vitest'
 import { cleanup } from '@testing-library/react'
 import { afterEach, beforeEach, vi } from 'vitest'
+import { DEFAULT_TIMEOUT_MS, requestTimeout } from '../api/client'
 import { TOKEN_KEY } from '../api/token'
 import { fakeFetch, server, START_TOKEN } from './fixtures'
 
@@ -14,5 +15,7 @@ afterEach(() => {
   cleanup()
   server.reset()
   sessionStorage.clear()
+  // Tests that shorten the timeout get it back here, even when they fail.
+  requestTimeout.ms = DEFAULT_TIMEOUT_MS
   vi.unstubAllGlobals()
 })
