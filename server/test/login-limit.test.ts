@@ -28,7 +28,9 @@ async function setUp() {
   return { app, email, login, invite }
 }
 
-describe('failed sign-ins', () => {
+// Each sign-in runs Argon2 on purpose, and some tests here make 30 or more of them. On a slow computer,
+// or with the other test files running at the same time, that takes longer than the default 5 seconds.
+describe('failed sign-ins', { timeout: 30_000 }, () => {
   test('after 5 wrong passwords for an address: 429, even with the right password', async () => {
     const { email, login } = await setUp()
     for (let i = 0; i < 5; i++) expect((await login(email, `wrong-${i}-password`)).status).toBe(401)
