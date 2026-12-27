@@ -24,10 +24,12 @@
 - ב-`server/`: `npm run dev`. השרת עולה בכתובת http://localhost:3000
 - ב-`client/`: `npm run dev`. האתר נפתח בכתובת http://localhost:5173
 
-**אחרי `git pull`**, לפני `npm run dev`:
-- בשתי התיקיות: `npm install`, אם השתנה `package.json` או `package-lock.json`.
-- ב-`server/`: `npm run db:migrate` ואז `npm run db:generate`, אם השתנה משהו בתיקייה `server/prisma/`. בלי זה השרת נכשל עם `PrismaClientValidationError`, כי מסד הנתונים והקוד שמדבר איתו לא מעודכנים.
-- אם לא בטוחים מה השתנה, מריצים את כולן. הן לא מוחקות נתונים.
+**אחרי `git pull`**:
+- אם השרת רץ, עוצרים אותו (Ctrl+C), ומפעילים אותו מחדש בסוף.
+- בשתי התיקיות: `npm install`, אם השתנה `package.json` או `package-lock.json`. ב-`server/` הפקודה מריצה גם את `db:generate`.
+- ב-`server/`: `npm run db:migrate` ואז `npm run db:generate`, אם השתנה משהו בתיקייה `server/prisma/`. בלי זה השרת נכשל בשגיאה של Prisma, כי מסד הנתונים והקוד שמדבר איתו לא מעודכנים.
+- אם השתנה `.env.example`, מוסיפים את המשתנה החדש גם ל-`.env`.
+- אם לא בטוחים מה השתנה, מריצים את כל הפקודות. הן לא מאפסות את מסד הנתונים. migration חדש מוחק עמודה או טבלה רק אם נכתב כך בכוונה.
 
 **בדיקות:** `npm run check` ב-`client/` וב-`server/`. הפקודה מריצה בדיקת טיפוסים, lint ובדיקות. הבדיקות של השרת דורשות מסד נתונים שה-seed כבר רץ עליו.
 
