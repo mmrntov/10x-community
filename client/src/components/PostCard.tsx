@@ -55,7 +55,10 @@ export function PostCard({ post, onChange, onDeleted }: Props) {
     if (likeCount === 0) setShowLikes(false)
     onChange({ ...post, likedByMe: liked, likeCount })
     try {
-      onChange({ ...before, ...(await (liked ? likePost(post.id) : unlikePost(post.id))) })
+      const saved = await (liked ? likePost(post.id) : unlikePost(post.id))
+      // Others may have removed theirs in the meantime, so the server's count can also be 0.
+      if (saved.likeCount === 0) setShowLikes(false)
+      onChange({ ...before, ...saved })
     } catch (failure) {
       onChange(before)
       setError(errorMessage(failure))

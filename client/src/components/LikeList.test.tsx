@@ -106,4 +106,17 @@ describe('who liked a post', () => {
     await within(post).findByText('לייק אחד')
     expect(within(post).queryByRole('list', { name: 'מי עשה לייק' })).toBeNull()
   })
+
+  test('removing the last like fails: the count comes back, and the list stays closed', async () => {
+    renderAt('/')
+    await screen.findAllByRole('article')
+    const post = card('בניתי מסך התחברות עם Google')
+    await userEvent.click(countButton(post))
+    await within(post).findByRole('list', { name: 'מי עשה לייק' })
+    server.failNext('DELETE', /\/like$/)
+    await userEvent.click(within(post).getByRole('button', { name: /^לייק לפוסט/ }))
+    expect(await within(post).findByRole('alert')).toBeInTheDocument()
+    expect(within(post).getByTestId('like-count')).toHaveTextContent('לייק אחד')
+    expect(within(post).queryByRole('list', { name: 'מי עשה לייק' })).toBeNull()
+  })
 })
