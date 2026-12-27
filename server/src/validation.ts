@@ -32,6 +32,7 @@ export function parseBody<T>(schema: z.ZodType<T>, body: unknown): T {
 }
 
 export const MAX_IMAGE_URL_LENGTH = 500
+// The client's form knows an error is about the link because both messages start with "קישור התמונה".
 export const IMAGE_MESSAGE = 'קישור התמונה צריך להתחיל ב-https://.'
 
 /** An https:// address with a host. `https://` alone, or anything `new URL` refuses, is not one. */
