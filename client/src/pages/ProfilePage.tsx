@@ -5,6 +5,7 @@ import { useMe } from '../api/meContext'
 import type { FollowState, Page, Post, Profile } from '../api/types'
 import { useLoad } from '../api/useLoad'
 import { Avatar } from '../components/Avatar'
+import { LinkifiedText } from '../components/LinkifiedText'
 import { LoadStatus } from '../components/LoadStatus'
 import { PostList } from '../components/PostList'
 import { countText } from '../countText'
@@ -36,7 +37,7 @@ function ProfileScreen({ user, page, update }: Data & { update: (change: (data: 
         <Avatar user={user} size="size-20 text-3xl" />
         <div className="min-w-0">
           <h1 className="text-2xl font-semibold wrap-anywhere"><bdi>{user.name}</bdi></h1>
-          {user.bio && <p data-testid="bio" dir="auto" className="mt-1 leading-relaxed wrap-anywhere">{user.bio}</p>}
+          {user.bio && <p data-testid="bio" dir="auto" className="mt-1 leading-relaxed wrap-anywhere"><LinkifiedText text={user.bio} /></p>}
           <p data-testid="post-count" className="mt-1 text-sm text-muted">
             {countText(user.postCount, 'פוסט אחד', 'פוסטים')}
           </p>
