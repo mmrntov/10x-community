@@ -30,6 +30,8 @@ function PostScreen({ post, comments, change }: Data & { change: (postId: string
   const navigate = useNavigate()
   // The comment list and the count on the card change together.
   const withComments = (data: Data, list: Comment[]) => ({ comments: list, post: { ...data.post, commentCount: list.length } })
+  const replaceComment = (changed: Comment) =>
+    change(changed.postId, (data) => withComments(data, data.comments.map((item) => (item.id === changed.id ? changed : item))))
 
   return (
     <>
@@ -47,6 +49,8 @@ function PostScreen({ post, comments, change }: Data & { change: (postId: string
             {comments.map((comment) => (
               <CommentItem key={comment.id} comment={comment}
                 canDelete={!!me && (me.id === comment.author.id || me.id === post.author.id)}
+                canEdit={me?.id === comment.author.id}
+                onChange={replaceComment}
                 onDeleted={(deleted) => change(post.id, (data) => withComments(data, data.comments.filter((item) => item.id !== deleted.id)))} />
             ))}
           </ul>

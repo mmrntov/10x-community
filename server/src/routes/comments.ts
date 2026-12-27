@@ -7,7 +7,7 @@ import { contentSchema, parseBody } from '../validation.ts'
 
 const MAX_COMMENT_LENGTH = 1000
 const commentBody = contentSchema(MAX_COMMENT_LENGTH)
-const commentFields = { id: true, postId: true, author: { select: authorFields }, content: true, createdAt: true } as const
+const commentFields = { id: true, postId: true, author: { select: authorFields }, content: true, createdAt: true, editedAt: true } as const
 
 export const commentsRouter = Router()
 
@@ -31,6 +31,21 @@ commentsRouter.post('/posts/:id/comments', async (request, response) => {
     }),
   )
   response.status(201).json(comment)
+})
+
+/** Only the comment's author may change it, not the post's author (specs/extras.md, section 5). */
+commentsRouter.patch('/comments/:id', async (request, response) => {
+  const { id } = request.params
+  const mine = { id, authorId: userIdOf(request) }
+  // 404 and 403 come before 400, as for posts.
+  const current = await prisma.comment.findFirst({ where: mine, select: { content: true } })
+  if (!current) throw (await prisma.comment.count({ where: { id } })) ? forbidden() : notFound()
+  const { content } = parseBody(commentBody, request.body)
+  // The same text changes nothing, so the comment is not marked as edited.
+  if (content !== current.content) await prisma.comment.updateMany({ where: mine, data: { content, editedAt: new Date() } })
+  const comment = await prisma.comment.findFirst({ where: mine, select: commentFields })
+  if (!comment) throw notFound()
+  response.json(comment)
 })
 
 /** The comment's author or the post's author may delete a comment. */

@@ -40,7 +40,7 @@ async function main() {
       await tx.post.upsert({ where: { id }, create: { id, ...data }, update: data })
     }
     for (const { id, postId, authorId, content, minutesAgo } of comments) {
-      const data = { postId, authorId, content, createdAt: at(minutesAgo) }
+      const data = { postId, authorId, content, createdAt: at(minutesAgo), editedAt: null }
       await tx.comment.upsert({ where: { id }, create: { id, ...data }, update: data })
     }
     await tx.like.createMany({ data: likes, skipDuplicates: true })

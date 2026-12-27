@@ -29,6 +29,7 @@ describe('comments', () => {
       author: { id: DANA, name: 'דנה לוי', avatarUrl: '/avatars/u1.svg' },
       content: 'חדשה',
       createdAt: expect.any(String),
+      editedAt: null,
     })
     const list = await api.get(`/api/posts/${post.id}/comments`)
     expect(list.status).toBe(200)
@@ -86,6 +87,50 @@ describe('comments', () => {
     const response = await api.post('/api/posts/no-such-post/comments').send({ content: 'x' })
     spy.mockRestore()
     expect(response.status).toBe(404)
+  })
+})
+
+describe('editing a comment (specs/extras.md)', () => {
+  test("the comment's author changes it: 200, trimmed, editedAt set, and GET shows it", async () => {
+    const post = await newPost()
+    const { body } = await api.post(`/api/posts/${post.id}/comments`).send({ content: 'טעות' })
+    const response = await api.patch(`/api/comments/${body.id}`).send({ content: '  תיקון \n' })
+    expect(response.status).toBe(200)
+    expect(response.body).toMatchObject({ id: body.id, content: 'תיקון', editedAt: expect.any(String) })
+    const list = await api.get(`/api/posts/${post.id}/comments`)
+    expect(list.body[0]).toMatchObject({ content: 'תיקון', editedAt: response.body.editedAt })
+  })
+
+  test('the same text: 200, and the comment is not marked as edited', async () => {
+    const post = await newPost()
+    const { body } = await api.post(`/api/posts/${post.id}/comments`).send({ content: 'אותו דבר' })
+    const response = await api.patch(`/api/comments/${body.id}`).send({ content: ' אותו דבר ' })
+    expect(response.status).toBe(200)
+    expect(response.body).toMatchObject({ content: 'אותו דבר', editedAt: null })
+  })
+
+  test('empty, too long or not text → 400 with the same messages as a new comment', async () => {
+    const post = await newPost()
+    const { body } = await api.post(`/api/posts/${post.id}/comments`).send({ content: 'מקור' })
+    const cases: [unknown, string][] = [
+      [{ content: '   ' }, 'צריך לכתוב משהו.'],
+      [{ content: 'א'.repeat(1001) }, 'אפשר לכתוב עד 1,000 תווים.'],
+      [{}, 'צריך לכתוב משהו.'],
+    ]
+    for (const [sent, message] of cases) {
+      const response = await api.patch(`/api/comments/${body.id}`).send(sent as object)
+      expect(response.status).toBe(400)
+      expect(response.body.error.message).toBe(message)
+    }
+    expect((await prisma.comment.findUniqueOrThrow({ where: { id: body.id } })).content).toBe('מקור')
+  })
+
+  test('an unknown comment, or one deleted before the change → 404', async () => {
+    expect((await api.patch('/api/comments/no-such-comment').send({ content: 'x' })).status).toBe(404)
+    const post = await newPost()
+    const { body } = await api.post(`/api/posts/${post.id}/comments`).send({ content: 'תימחק' })
+    expect((await api.delete(`/api/comments/${body.id}`)).status).toBe(204)
+    expect((await api.patch(`/api/comments/${body.id}`).send({ content: 'מאוחר מדי' })).status).toBe(404)
   })
 })
 

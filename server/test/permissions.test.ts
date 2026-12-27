@@ -49,6 +49,7 @@ const endpoints = () => [
   ['DELETE', `/api/posts/${post.id}`],
   ['POST', `/api/posts/${post.id}/comments`, { content: 'אורח' }],
   ['DELETE', `/api/comments/${comment.id}`],
+  ['PATCH', `/api/comments/${comment.id}`, { content: 'אורח' }],
   ['PUT', `/api/posts/${post.id}/like`],
   ['DELETE', `/api/posts/${post.id}/like`],
   ['PUT', `/api/users/${author.id}/follow`],
@@ -73,6 +74,7 @@ describe('guest: no token', () => {
     }
     expect(await counts()).toEqual(before)
     expect((await prisma.post.findUniqueOrThrow({ where: { id: post.id } })).content).toBe('פוסט לבדיקת הרשאות')
+    expect(await prisma.comment.findUniqueOrThrow({ where: { id: comment.id } })).toMatchObject({ content: 'תגובה', editedAt: null })
   })
 })
 
@@ -138,6 +140,20 @@ describe('another member', () => {
       expect(response.body.error.code).toBe('forbidden')
     }
     expect((await prisma.post.findUniqueOrThrow({ where: { id: post.id } })).content).toBe('פוסט לבדיקת הרשאות')
+  })
+
+  test("only the comment's author edits a comment: 403 for another member and for the post's author", async () => {
+    const own = await prisma.comment.create({ data: { postId: post.id, authorId: stranger.id, content: 'של הזר' } })
+    // The post's author may delete this comment, but not change it. An empty text still gets 403, not 400.
+    for (const body of [{ content: 'שונה' }, { content: '' }]) {
+      const response = await (await as(author.id)).patch(`/api/comments/${own.id}`).send(body)
+      expect(response.status).toBe(403)
+      expect(response.body.error.code).toBe('forbidden')
+    }
+    expect((await (await as(stranger.id)).patch(`/api/comments/${comment.id}`).send({ content: 'שונה' })).status).toBe(403)
+    expect((await prisma.comment.findUniqueOrThrow({ where: { id: own.id } })).content).toBe('של הזר')
+    expect((await prisma.comment.findUniqueOrThrow({ where: { id: comment.id } })).content).toBe('תגובה')
+    expect((await (await as(stranger.id)).patch(`/api/comments/${own.id}`).send({ content: 'שלי' })).status).toBe(200)
   })
 
   test("only the comment's or the post's author deletes a comment", async () => {

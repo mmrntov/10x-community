@@ -18,6 +18,6 @@ export type Post = {
   likedByMe: boolean
 }
 
-export type Comment = { id: string; postId: string; author: Author; content: string; createdAt: Date }
+export type Comment = { id: string; postId: string; author: Author; content: string; createdAt: Date; editedAt: Date | null }
 export type LikeState = Pick<Post, 'likeCount' | 'likedByMe'>
 export type Page<T> = { items: T[]; nextCursor: string | null }

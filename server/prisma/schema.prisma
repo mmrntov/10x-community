@@ -83,6 +83,8 @@ model Comment {
   author    User     @relation(fields: [authorId], references: [id], onDelete: Restrict)
   content   String   @db.VarChar(1000)
   createdAt DateTime @default(now())
+  // Set when the author changes the text (specs/extras.md, section 5). Null for a comment never edited.
+  editedAt  DateTime?
 
   // Comments are read oldest first, with id as a tie-breaker.
   @@index([postId, createdAt, id])
