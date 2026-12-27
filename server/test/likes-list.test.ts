@@ -33,6 +33,14 @@ describe('GET /api/posts/:id/likes', () => {
     expect(ids).toEqual([a.id, b.id].toSorted().toReversed())
   })
 
+  test('at most 200 people', async () => {
+    const post = await prisma.post.create({ data: { authorId: DANA, content: 'פוסט עם הרבה לייקים' } })
+    created.posts.add(post.id)
+    const people = await Promise.all(Array.from({ length: 201 }, () => otherUser()))
+    await prisma.like.createMany({ data: people.map((person) => ({ postId: post.id, userId: person.id })) })
+    expect((await api.get(`/api/posts/${post.id}/likes`)).body.items).toHaveLength(200)
+  })
+
   test('a post without likes → an empty list, and an unknown post → 404', async () => {
     const post = await prisma.post.create({ data: { authorId: DANA, content: 'בלי לייקים' } })
     created.posts.add(post.id)

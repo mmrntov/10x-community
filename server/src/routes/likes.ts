@@ -33,9 +33,9 @@ likesRouter.delete('/posts/:id/like', async (request, response) => {
   response.json(await likeState(postId, me))
 })
 
-/** Who liked a post, the latest like first (specs/extras.md, section 4). Only name and picture, never an email. */
 export const LIKE_LIST_LIMIT = 200
 
+/** Who liked a post, the latest like first (specs/extras.md, section 4). Only name and picture, never an email. */
 likesRouter.get('/posts/:id/likes', async (request, response) => {
   const postId = request.params.id
   await requirePost(postId)

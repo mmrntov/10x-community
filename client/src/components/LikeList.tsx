@@ -4,7 +4,7 @@ import { getLikes } from '../api/client'
 import type { Author } from '../api/types'
 import { Avatar } from './Avatar'
 
-/** The server sends at most this many people (specs/extras.md, section 4). */
+/** The server sends at most this many people: LIKE_LIST_LIMIT in server/src/routes/likes.ts (specs/extras.md, section 4). */
 const LIMIT = 200
 
 type State = { status: 'loading' } | { status: 'error' } | { status: 'ready'; people: Author[] }
