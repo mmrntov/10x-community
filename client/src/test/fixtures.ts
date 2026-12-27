@@ -146,6 +146,11 @@ export const server = {
       state.posts.push({ id: `old${i}`, authorId, content: `פוסט ישן ${i}`, createdAt: time, updatedAt: time })
     }
   },
+  /** Adds a post with this text at the top of the feed. */
+  addPost(content: string, authorId = 'u2') {
+    const time = new Date().toISOString()
+    state.posts.unshift({ id: `new${state.nextId++}`, authorId, content, createdAt: time, updatedAt: time })
+  },
   /** Every token stops working, as when it expires: the next request gets 401. */
   expireTokens() {
     state.tokens.clear()

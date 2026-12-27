@@ -3,6 +3,7 @@ import { deleteComment } from '../api/client'
 import type { Comment } from '../api/types'
 import { errorMessage } from '../errorMessage'
 import { AuthorLine } from './AuthorLine'
+import { LinkifiedText } from './LinkifiedText'
 
 type Props = { comment: Comment; canDelete: boolean; onDeleted: (comment: Comment) => void }
 
@@ -28,7 +29,7 @@ export function CommentItem({ comment, canDelete, onDeleted }: Props) {
       <div className="flex items-start gap-2">
         <div className="min-w-0 flex-1">
           <AuthorLine author={comment.author} date={comment.createdAt}>
-            <p dir="auto" className="mt-1 whitespace-pre-wrap leading-relaxed wrap-anywhere">{comment.content}</p>
+            <p dir="auto" className="mt-1 whitespace-pre-wrap leading-relaxed wrap-anywhere"><LinkifiedText text={comment.content} /></p>
           </AuthorLine>
         </div>
         {canDelete && (

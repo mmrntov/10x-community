@@ -1,11 +1,13 @@
 import { useEffect, useRef, useState } from 'react'
-import { Link } from 'react-router'
+import { Link, useNavigate } from 'react-router'
 import { deletePost, likePost, MAX_POST_LENGTH, unlikePost, updatePost } from '../api/client'
 import { useMe } from '../api/meContext'
 import type { Post } from '../api/types'
 import { countText } from '../countText'
 import { errorMessage } from '../errorMessage'
+import { hasLink } from '../linkify'
 import { AuthorLine } from './AuthorLine'
+import { LinkifiedText } from './LinkifiedText'
 import { TextForm } from './TextForm'
 
 type Props = { post: Post; onChange: (post: Post) => void; onDeleted: (post: Post) => void }
@@ -16,6 +18,7 @@ const smallButton = 'min-h-11 rounded-md px-3 font-medium hover:bg-paper disable
 /** One post: author, time, content, likes and comments. The author can also edit and delete it (specs/stage-2.md). */
 export function PostCard({ post, onChange, onDeleted }: Props) {
   const postUrl = `/posts/${post.id}`
+  const navigate = useNavigate()
   const { me } = useMe()
   const mine = me?.id === post.author.id
   const [mode, setMode] = useState<Mode>('view')
@@ -87,6 +90,12 @@ export function PostCard({ post, onChange, onDeleted }: Props) {
             if (text.trim() !== post.content) onChange(await updatePost(post.id, text))
             setMode('view')
           }} />
+      ) : hasLink(post.content) ? (
+        // A link cannot sit inside another link, so here a click on the text (not on the address) opens the post.
+        // The keyboard reaches the post through the comment count below.
+        <div className="mt-3 flex min-h-11 cursor-pointer items-center" onClick={() => navigate(postUrl)}>
+          <p dir="auto" className="whitespace-pre-wrap leading-relaxed wrap-anywhere"><LinkifiedText text={post.content} /></p>
+        </div>
       ) : (
         <Link to={postUrl} className="mt-3 flex min-h-11 items-center">
           <p dir="auto" className="whitespace-pre-wrap leading-relaxed wrap-anywhere">{post.content}</p>
