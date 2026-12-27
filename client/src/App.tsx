@@ -5,6 +5,7 @@ import { Layout } from './components/Layout'
 import { EditProfilePage } from './pages/EditProfilePage'
 import { FeedPage } from './pages/FeedPage'
 import { LoginPage } from './pages/LoginPage'
+import { MembersPage } from './pages/MembersPage'
 import { NotFound } from './pages/NotFound'
 import { PostPage } from './pages/PostPage'
 import { ProfilePage } from './pages/ProfilePage'
@@ -23,6 +24,7 @@ export default function App() {
           <Route element={<Layout />}>
             <Route index element={<FeedPage />} />
             <Route path="posts/:id" element={<PostPage />} />
+            <Route path="members" element={<MembersPage />} />
             <Route path="users/:id" element={<ProfilePage />} />
             <Route path="settings/profile" element={<EditProfilePage />} />
             <Route path="*" element={<NotFound />} />

@@ -5,6 +5,7 @@ import { useMe } from '../api/meContext'
 const icons = {
   feed: 'M4 5h16v5H4zM4 14h16v5H4z',
   profile: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4.5 20.5c0-3.7 3.4-6 7.5-6s7.5 2.3 7.5 6',
+  members: 'M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM2.5 20c0-3.3 2.9-5.5 6.5-5.5s6.5 2.2 6.5 5.5M16 4.5a3.5 3.5 0 0 1 0 6.5M18 14.8c2 .6 3.5 2.4 3.5 5.2',
   exit: 'M15 4h4v16h-4M10 8l-4 4 4 4M6 12h10',
 }
 
@@ -20,6 +21,7 @@ export function Layout() {
   }
   const links = [
     { to: '/', label: 'Feed', icon: icons.feed, end: true },
+    { to: '/members', label: 'חברים', icon: icons.members, end: true },
     ...(me ? [{ to: `/users/${me.id}`, label: 'הפרופיל שלי', icon: icons.profile, end: false }] : []),
   ]
   return (

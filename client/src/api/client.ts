@@ -1,6 +1,6 @@
 // The only place screens get data from: every call goes to the server under /api (specs/stage-2.md).
 import { clearToken, getToken, sessionExpired } from './token'
-import type { AuthResult, Author, Comment, FollowState, LikeState, Me, Page, Post, Profile } from './types'
+import type { AuthResult, Author, Comment, FollowState, LikeState, Me, Member, Page, Post, Profile } from './types'
 
 export const MAX_POST_LENGTH = 2000
 export const MAX_COMMENT_LENGTH = 1000
@@ -97,6 +97,7 @@ export const getFeed = async (cursor?: string | null) => toPostPage(await reques
 /** Posts by the people I follow (specs/stage-3.md). */
 export const getFollowingFeed = async (cursor?: string | null) =>
   toPostPage(await request('GET', `/feed/following${withCursor(cursor)}`))
+export const getMembers = () => request<{ items: Member[] }>('GET', '/users')
 export const follow = (userId: string) => request<FollowState>('PUT', `/users/${id(userId)}/follow`)
 export const unfollow = (userId: string) => request<FollowState>('DELETE', `/users/${id(userId)}/follow`)
 export const getPost = async (postId: string) => toPost(await request('GET', `/posts/${id(postId)}`))
