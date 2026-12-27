@@ -13,6 +13,8 @@ export type Post = {
   id: string
   author: Author
   content: string
+  /** A picture by link (specs/extras.md, section 3), or null. */
+  imageUrl: string | null
   createdAt: Date
   updatedAt: Date
   likeCount: number

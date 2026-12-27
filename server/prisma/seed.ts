@@ -36,7 +36,7 @@ async function main() {
       await tx.user.upsert({ where: { id }, create: { id, ...user }, update: { ...user, tokenVersion: { increment: 1 } } })
     }
     for (const { id, authorId, content, minutesAgo } of posts) {
-      const data = { authorId, content, createdAt: at(minutesAgo), updatedAt: at(minutesAgo) }
+      const data = { authorId, content, imageUrl: null, createdAt: at(minutesAgo), updatedAt: at(minutesAgo) }
       await tx.post.upsert({ where: { id }, create: { id, ...data }, update: data })
     }
     for (const { id, postId, authorId, content, minutesAgo } of comments) {

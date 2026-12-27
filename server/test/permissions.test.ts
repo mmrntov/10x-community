@@ -144,6 +144,15 @@ describe('another member', () => {
     expect((await prisma.post.findUniqueOrThrow({ where: { id: post.id } })).content).toBe('פוסט לבדיקת הרשאות')
   })
 
+  test("only the author changes a post's image: 403, and it is not added or removed", async () => {
+    const api = await as(stranger.id)
+    for (const imageUrl of ['https://images.example.com/x.png', '']) {
+      const response = await api.patch(`/api/posts/${post.id}`).send({ content: 'פוסט לבדיקת הרשאות', imageUrl })
+      expect(response.status).toBe(403)
+    }
+    expect((await prisma.post.findUniqueOrThrow({ where: { id: post.id } })).imageUrl).toBeNull()
+  })
+
   test("only the comment's author edits a comment: 403 for another member and for the post's author", async () => {
     const own = await prisma.comment.create({ data: { postId: post.id, authorId: stranger.id, content: 'של הזר' } })
     // The post's author may delete this comment, but not change it. An empty text still gets 403, not 400.

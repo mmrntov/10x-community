@@ -9,6 +9,7 @@ import { hasLink, linkify } from '../linkify'
 import { AuthorLine } from './AuthorLine'
 import { LikeList } from './LikeList'
 import { LinkifiedText } from './LinkifiedText'
+import { PostImage } from './PostImage'
 import { TextForm } from './TextForm'
 
 type Props = { post: Post; onChange: (post: Post) => void; onDeleted: (post: Post) => void }
@@ -104,11 +105,12 @@ export function PostCard({ post, onChange, onDeleted }: Props) {
       </header>
 
       {mode === 'edit' ? (
-        <TextForm label="עריכת הפוסט" hideLabel max={MAX_POST_LENGTH} rows={4} initialText={post.content} submitLabel="שמירה" autoFocus
+        <TextForm label="עריכת הפוסט" hideLabel max={MAX_POST_LENGTH} rows={4} initialText={post.content} imageUrl={post.imageUrl ?? ''}
+          submitLabel="שמירה" autoFocus
           className="mt-3" onCancel={() => setMode('view')}
-          onSubmit={async (text) => {
-            // Saving the same text changes nothing, so no request and no "(נערך)".
-            if (text.trim() !== post.content) onChange(await updatePost(post.id, text))
+          onSubmit={async (text, imageUrl) => {
+            // Saving the same text and picture changes nothing, so no request and no "(נערך)".
+            if (text.trim() !== post.content || imageUrl.trim() !== (post.imageUrl ?? '')) onChange(await updatePost(post.id, text, imageUrl))
             setMode('view')
           }} />
       ) : hasLink(pieces) ? (
@@ -123,6 +125,8 @@ export function PostCard({ post, onChange, onDeleted }: Props) {
           <p dir="auto" className="whitespace-pre-wrap leading-relaxed wrap-anywhere">{post.content}</p>
         </Link>
       )}
+
+      {mode !== 'edit' && post.imageUrl && <PostImage url={post.imageUrl} />}
 
       {mode === 'confirm-delete' && (
         <div role="group" aria-label="אישור מחיקה" className="mt-3 rounded-lg border border-danger/40 p-3">

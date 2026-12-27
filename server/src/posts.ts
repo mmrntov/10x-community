@@ -9,6 +9,7 @@ export const authorFields = { id: true, name: true, avatarUrl: true } as const
 export const postFields = (viewerId: string) => ({
   id: true,
   content: true,
+  imageUrl: true,
   createdAt: true,
   updatedAt: true,
   author: { select: authorFields },
