@@ -1,4 +1,4 @@
-import { login } from '../api/client'
+import { login, loginWithGoogle } from '../api/client'
 import { useMe } from '../api/meContext'
 import { AuthForm } from '../auth/AuthForm'
 import { useTitle } from '../useTitle'
@@ -14,6 +14,7 @@ export function LoginPage() {
         { name: 'password', label: 'סיסמה', type: 'password', autoComplete: 'current-password' },
       ]}
       onSubmit={({ email, password }) => login(email, password)}
+      google={{ text: 'signin_with', send: (credential) => loginWithGoogle(credential) }}
       footer={{ text: 'אין לך חשבון?', link: 'הרשמה', to: '/register' }} />
   )
 }

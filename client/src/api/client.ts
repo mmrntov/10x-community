@@ -67,6 +67,8 @@ export const getMe = () => request<Me>('GET', '/me')
 export type Registration = { name: string; email: string; password: string; inviteCode: string }
 export const register = (details: Registration) => request<AuthResult>('POST', '/auth/register', details)
 export const login = (email: string, password: string) => request<AuthResult>('POST', '/auth/login', { email, password })
+export const loginWithGoogle = (credential: string, inviteCode?: string) =>
+  request<AuthResult>('POST', '/auth/google', inviteCode ? { credential, inviteCode } : { credential })
 export const logout = () => request<void>('POST', '/auth/logout')
 export const getUser = (userId: string) => request<Profile>('GET', `/users/${id(userId)}`)
 export const getUserPosts = async (userId: string, cursor?: string | null) =>

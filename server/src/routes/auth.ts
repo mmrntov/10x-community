@@ -1,10 +1,12 @@
 // Sign-up, sign-in and sign-out (specs/stage-3.md, "הרשמה והתחברות").
 import { Router } from 'express'
 import { z } from 'zod'
+import { google, nameFromGoogle, pictureFromGoogle } from '../auth/google.ts'
 import { claimInviteCode, INVALID_INVITE } from '../auth/inviteCodes.ts'
 import { hashPassword, passwordMatches } from '../auth/passwords.ts'
 import { requireUser } from '../auth/requireUser.ts'
 import { issueToken } from '../auth/tokens.ts'
+import { googleClientId } from '../config.ts'
 import { prisma } from '../db.ts'
 import { HttpError } from '../errors.ts'
 import { findMe } from '../me.ts'
@@ -48,6 +50,11 @@ const loginBody = z.object({
   password: z.string({ error: 'צריך לכתוב סיסמה.' }).min(1, 'צריך לכתוב סיסמה.').max(128, 'הדואר או הסיסמה שגויים.'),
 })
 
+const googleBody = z.object({
+  credential: z.string({ error: 'הבקשה לא תקינה.' }).min(1, 'הבקשה לא תקינה.').max(4096, 'הבקשה לא תקינה.'),
+  inviteCode: z.string().trim().max(64, INVALID_INVITE).refine(storable, 'הבקשה לא תקינה.').optional(),
+})
+
 const isUniqueViolation = (error: unknown) => (error as { code?: string }).code === 'P2002'
 
 async function signedIn(user: { id: string; tokenVersion: number }) {
@@ -81,6 +88,58 @@ authRouter.post('/auth/login', async (request, response) => {
   // The same check and the same message whether the address or the password is wrong.
   if (!(await passwordMatches(user?.passwordHash, password)) || !user) throw new HttpError('invalid_credentials')
   response.json(await signedIn(user))
+})
+
+authRouter.post('/auth/google', async (request, response) => {
+  // Without a Client ID the library would not check whom the ID token was made for: no Google sign-in at all.
+  const clientId = googleClientId()
+  if (!clientId) throw new HttpError('not_found')
+  const { credential, inviteCode } = parseBody(googleBody, request.body)
+  let profile
+  try {
+    profile = await google.verify(credential, clientId)
+  } catch {
+    throw new HttpError('invalid_credentials', 'ההתחברות עם Google נכשלה. נסו שוב.')
+  }
+  const select = { id: true, tokenVersion: true } as const
+  // By `sub`, Google's fixed id for the account, never by email. The invite code matters only for a new user.
+  const existing = await prisma.user.findUnique({ where: { googleSub: profile.sub }, select })
+  if (existing) return void response.json(await signedIn(existing))
+  if (!inviteCode) throw new HttpError('invite_required')
+  try {
+    const { user, isNew } = await prisma.$transaction(async (tx) => {
+      let inviteCodeId: string
+      try {
+        inviteCodeId = await claimInviteCode(tx, inviteCode)
+      } catch (error) {
+        // Another first sign-in with this account may have waited for the same lock, made the user,
+        // and taken the code's last use. Then this one simply signs in.
+        const madeMeanwhile = await tx.user.findUnique({ where: { googleSub: profile.sub }, select })
+        if (madeMeanwhile) return { user: madeMeanwhile, isNew: false }
+        throw error
+      }
+      const madeMeanwhile = await tx.user.findUnique({ where: { googleSub: profile.sub }, select })
+      if (madeMeanwhile) return { user: madeMeanwhile, isNew: false }
+      const made = await tx.user.create({
+        data: {
+          name: nameFromGoogle(profile),
+          avatarUrl: pictureFromGoogle(profile),
+          googleSub: profile.sub,
+          googleEmail: profile.email ?? null,
+          inviteCodeId,
+        },
+        select,
+      })
+      return { user: made, isNew: true }
+    })
+    response.status(isNew ? 201 : 200).json(await signedIn(user))
+  } catch (error) {
+    // Two first sign-ins with the same account at the same moment: the other one made the user.
+    if (!isUniqueViolation(error)) throw error
+    const user = await prisma.user.findUnique({ where: { googleSub: profile.sub }, select })
+    if (!user) throw error
+    response.json(await signedIn(user))
+  }
 })
 
 authRouter.post('/auth/logout', requireUser, async (request, response) => {

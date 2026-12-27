@@ -3,6 +3,7 @@ import { Link, useLocation } from 'react-router'
 import { useMe } from '../api/meContext'
 import type { AuthResult } from '../api/types'
 import { errorMessage } from '../errorMessage'
+import { GoogleButton } from './GoogleButton'
 
 const input = 'w-full min-h-11 rounded-lg border border-[#7c8986] px-3 py-2'
 
@@ -15,11 +16,13 @@ type Props = {
   notice?: string
   onSubmit: (values: Record<string, string>) => Promise<AuthResult>
   footer: { text: string; link: string; to: string }
+  /** The Google button, and what to send with its ID token (e.g. the invite code on sign-up). */
+  google?: { text: 'signin_with' | 'signup_with'; send: (credential: string, values: Record<string, string>) => Promise<AuthResult> }
   children?: React.ReactNode
 }
 
 /** The frame of "התחברות" and "הרשמה". On an error the server's message shows, and every field but the password stays. */
-export function AuthForm({ title, fields, submitLabel, notice, onSubmit, footer, children }: Props) {
+export function AuthForm({ title, fields, submitLabel, notice, onSubmit, footer, google, children }: Props) {
   const { signIn } = useMe()
   // Keeps the screen to return to when moving between sign-in and sign-up.
   const returnTo = useLocation().state
@@ -29,11 +32,15 @@ export function AuthForm({ title, fields, submitLabel, notice, onSubmit, footer,
 
   async function submit(event: React.FormEvent) {
     event.preventDefault()
+    await send(() => onSubmit(values))
+  }
+
+  async function send(call: () => Promise<AuthResult>) {
     if (sending) return
     setSending(true)
     setError(null)
     try {
-      const { token, user } = await onSubmit(values)
+      const { token, user } = await call()
       signIn(token, user)
     } catch (failure) {
       setError(errorMessage(failure))
@@ -62,6 +69,7 @@ export function AuthForm({ title, fields, submitLabel, notice, onSubmit, footer,
         <button disabled={sending} className="min-h-11 w-full rounded-lg bg-brand px-6 font-medium text-white hover:bg-brand-dark disabled:opacity-60">
           {sending ? 'רגע...' : submitLabel}
         </button>
+        {google && <GoogleButton text={google.text} onCredential={(credential) => send(() => google.send(credential, values))} />}
         <p id="form-error" role="alert" className="text-sm font-medium text-danger empty:hidden">{error}</p>
         {children}
       </form>
