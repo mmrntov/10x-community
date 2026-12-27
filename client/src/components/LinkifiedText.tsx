@@ -8,7 +8,7 @@ export function LinkifiedText({ text, pieces = linkify(text) }: { text: string; 
       <a key={index} href={piece.href} dir="ltr" target="_blank" rel="noopener noreferrer nofollow"
         className="font-medium text-brand underline wrap-anywhere hover:text-brand-dark"
         // A link inside a post card must not also open the post.
-        onClick={(event) => event.stopPropagation()}>
+        onClick={(event) => event.stopPropagation()} onAuxClick={(event) => event.stopPropagation()}>
         {piece.text}
       </a>
     ) : (

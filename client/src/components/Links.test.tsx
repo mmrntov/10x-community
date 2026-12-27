@@ -38,6 +38,17 @@ describe('links', () => {
     expect(screen.queryByRole('heading', { name: 'תגובות' })).toBeNull()
   })
 
+  test('a middle click on the link opens only the link, not the post as well', async () => {
+    server.addPost('ראו https://react.dev')
+    renderAt('/')
+    const open = vi.spyOn(window, 'open').mockReturnValue(null)
+    await userEvent.pointer({ keys: '[MouseMiddle]', target: await screen.findByRole('link', { name: 'https://react.dev' }) })
+    expect(open).not.toHaveBeenCalled()
+    await userEvent.pointer({ keys: '[MouseMiddle]', target: screen.getByText(/^ראו/) })
+    expect(open).toHaveBeenCalledWith(expect.stringMatching(/^\/posts\//), '_blank', 'noopener')
+    open.mockRestore()
+  })
+
   test('the link reads left to right inside Hebrew text', async () => {
     server.addPost('ראו https://react.dev/')
     renderAt('/')
