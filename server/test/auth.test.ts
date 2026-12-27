@@ -174,7 +174,7 @@ describe('signing in', () => {
 })
 
 describe('signing out', () => {
-  test('204, and the same token no longer works; another token of the same user still does', async () => {
+  test('logout revokes only that token: 204, the same token no longer works, another token of the same user still does', async () => {
     const { email, token } = await newMember()
     const other = (await request(app).post('/api/auth/login').send({ email, password: PASSWORD })).body.token
     const logout = await request(app).post('/api/auth/logout').set('authorization', `Bearer ${token}`)

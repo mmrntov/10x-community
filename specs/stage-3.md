@@ -219,7 +219,7 @@
 | פעולה | מי רשאי | אורח | חבר אחר | בדיקה |
 |---|---|---|---|---|
 | `POST /api/auth/register`, `login`, `google` | כולם | מותר | | `auth.test.ts`, ו-`google.test.ts` ל-Google |
-| `POST /api/auth/logout` | חבר, על ה-token שלו | 401 | | "guest", "logout revokes only that token" |
+| `POST /api/auth/logout` | חבר, על ה-token שלו | 401 | | "guest", ו-"logout revokes only that token" ב-`auth.test.ts` |
 | `GET /api/me` (כולל הדואר) | חבר, רק את עצמו | 401 | אין דרך לבקש של אחר | "guest", "me is the token's user" |
 | `PATCH /api/me`, `PUT /api/me/password` | חבר, רק את עצמו | 401 | אין דרך לשנות של אחר | "guest", "an id in the body is ignored": שולחים `id` של חבר אחר בגוף, ובודקים שרק המשתמש מה-token השתנה |
 | קריאה: `GET /api/posts`, `/posts/:id`, `/posts/:id/comments`, `/users/:id`, `/users/:id/posts` | חבר | 401 | | "guest" |
