@@ -1,6 +1,6 @@
 // The only place screens get data from: every call goes to the server under /api (specs/stage-2.md).
 import { clearToken, getToken, sessionExpired } from './token'
-import type { AuthResult, Comment, LikeState, Me, Page, Post, Profile } from './types'
+import type { AuthResult, Comment, FollowState, LikeState, Me, Page, Post, Profile } from './types'
 
 export const MAX_POST_LENGTH = 2000
 export const MAX_COMMENT_LENGTH = 1000
@@ -90,6 +90,11 @@ export const getUserPosts = async (userId: string, cursor?: string | null) =>
   toPostPage(await request('GET', `/users/${id(userId)}/posts${withCursor(cursor)}`))
 
 export const getFeed = async (cursor?: string | null) => toPostPage(await request('GET', `/posts${withCursor(cursor)}`))
+/** Posts by the people I follow (specs/stage-3.md). */
+export const getFollowingFeed = async (cursor?: string | null) =>
+  toPostPage(await request('GET', `/feed/following${withCursor(cursor)}`))
+export const follow = (userId: string) => request<FollowState>('PUT', `/users/${id(userId)}/follow`)
+export const unfollow = (userId: string) => request<FollowState>('DELETE', `/users/${id(userId)}/follow`)
 export const getPost = async (postId: string) => toPost(await request('GET', `/posts/${id(postId)}`))
 export const createPost = async (content: string) => toPost(await request('POST', '/posts', { content }))
 export const updatePost = async (postId: string, content: string) =>

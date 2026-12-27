@@ -39,7 +39,7 @@ describe('Google sign-in', () => {
     expect(spy).toHaveBeenCalledWith('a-fake-id-token', CLIENT_ID)
     expect(response.body.user).toEqual({
       id: expect.any(String), name: 'חבר מ-Google', avatarUrl: 'https://example.com/me.png', bio: null,
-      email: profile.email, hasPassword: false,
+      email: profile.email, hasPassword: false, followingCount: 0,
     })
     const row = await prisma.user.findUniqueOrThrow({ where: { id: response.body.user.id } })
     expect(row).toMatchObject({ googleSub: profile.sub, googleEmail: profile.email, email: null, passwordHash: null, inviteCodeId: invite.id })

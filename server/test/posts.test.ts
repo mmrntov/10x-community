@@ -246,6 +246,7 @@ describe('users', () => {
       bio: 'מפתחת Frontend, לומדת לבנות עם AI.',
       email: 'dana@example.com',
       hasPassword: expect.any(Boolean),
+      followingCount: expect.any(Number),
     })
   })
 
@@ -258,6 +259,9 @@ describe('users', () => {
       avatarUrl: '/avatars/u4.svg',
       bio: 'עוד לא פרסמתי כלום, אבל אני קוראת הכול.',
       postCount: 0,
+      followerCount: expect.any(Number),
+      followingCount: expect.any(Number),
+      followedByMe: expect.any(Boolean),
     })
   })
 

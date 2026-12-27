@@ -12,10 +12,13 @@ const asApiError = (error: unknown) =>
  * `update` changes the loaded data in place, after an action such as a like or a new post.
  */
 export function useLoad<T>(key: string, load: () => Promise<T>) {
-  const [attempt, setAttempt] = useState(0)
+  // Every load gets its own number, also when coming back to a key seen before (e.g. "כולם" → "אני עוקב" → "כולם").
+  const [loading, setLoad] = useState({ key, number: 0 })
+  const number = loading.key === key ? loading.number : loading.number + 1
+  if (loading.key !== key) setLoad({ key, number })
   const [result, setResult] = useState<Result<T> | null>(null)
-  // Until the answer for this key and attempt arrives, the screen is loading.
-  const request = `${attempt}:${key}`
+  // Until the answer for this load arrives, the screen is loading.
+  const request = `${number}:${key}`
 
   useEffect(() => {
     let current = true
@@ -30,11 +33,12 @@ export function useLoad<T>(key: string, load: () => Promise<T>) {
   }, [request]) // oxlint-disable-line react-hooks/exhaustive-deps
 
   const state: LoadState<T> = result?.request === request ? result : { status: 'loading' }
+  // Bound to this request: a late change (a next page, a new post) made for another key or attempt is dropped.
   const update = useCallback(
     (change: (data: T) => T) =>
-      setResult((result) => (result?.status === 'ready' ? { ...result, data: change(result.data) } : result)),
-    [],
+      setResult((result) => (result?.status === 'ready' && result.request === request ? { ...result, data: change(result.data) } : result)),
+    [request],
   )
-  const retry = useCallback(() => setAttempt((value) => value + 1), [])
+  const retry = useCallback(() => setLoad((current) => ({ key: current.key, number: current.number + 1 })), [])
   return { state, update, retry }
 }

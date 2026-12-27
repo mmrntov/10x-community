@@ -40,7 +40,9 @@ export function MeProvider({ children }: { children: React.ReactNode }) {
     },
     update(me: Me, token?: string) {
       if (token) saveToken(token)
-      setState({ status: 'signedIn', me })
+      // A late answer after signing out must not sign back in.
+      if (!getToken()) return
+      setState((current) => (current.status === 'signedIn' ? { ...current, me } : current))
     },
     async signOut() {
       try {
