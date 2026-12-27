@@ -1,7 +1,7 @@
 // Clickable links in posts, comments and the profile description (specs/extras.md, section 2).
 import { screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { describe, expect, test } from 'vitest'
+import { describe, expect, test, vi } from 'vitest'
 import { server } from '../test/fixtures'
 import { renderAt } from '../test/render'
 
@@ -26,6 +26,22 @@ describe('links', () => {
     renderAt('/')
     await userEvent.click(await screen.findByText(/^ראו/))
     expect(await screen.findByRole('heading', { name: 'תגובות' })).toBeInTheDocument()
+  })
+
+  test('selecting text in a post with a link does not open the post', async () => {
+    server.addPost('ראו https://react.dev')
+    renderAt('/')
+    const text = await screen.findByText(/^ראו/)
+    const selection = vi.spyOn(window, 'getSelection').mockReturnValue({ toString: () => 'ראו' } as Selection)
+    await userEvent.click(text)
+    selection.mockRestore()
+    expect(screen.queryByRole('heading', { name: 'תגובות' })).toBeNull()
+  })
+
+  test('the link reads left to right inside Hebrew text', async () => {
+    server.addPost('ראו https://react.dev/')
+    renderAt('/')
+    expect(await screen.findByRole('link', { name: 'https://react.dev/' })).toHaveAttribute('dir', 'ltr')
   })
 
   test('a post without a link is still one link to the post', async () => {

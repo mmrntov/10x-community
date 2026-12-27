@@ -5,12 +5,12 @@ import { useMe } from '../api/meContext'
 import type { FollowState, Page, Post, Profile } from '../api/types'
 import { useLoad } from '../api/useLoad'
 import { Avatar } from '../components/Avatar'
+import { LinkifiedText } from '../components/LinkifiedText'
 import { LoadStatus } from '../components/LoadStatus'
 import { PostList } from '../components/PostList'
 import { countText } from '../countText'
 import { errorMessage } from '../errorMessage'
 import { useTitle } from '../useTitle'
-import { LinkifiedText } from '../components/LinkifiedText'
 
 type Data = { user: Profile; page: Page<Post> }
 

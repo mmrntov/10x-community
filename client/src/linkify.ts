@@ -3,24 +3,28 @@
 
 export type Piece = { text: string } | { text: string; href: string }
 
-// A candidate starts at the beginning, after any whitespace (line breaks too), after "(" or after "-" (as in "ב-https://…"),
+// A candidate starts at the beginning, after any whitespace (line breaks too), after "(", an opening quote, or "-" (as in "ב-https://…"),
 // and runs to the next whitespace. The letter case of "http" does not matter.
-const CANDIDATE = /(^|[\s(-])(https?:\/\/\S+)/giu
-// Punctuation at the end belongs to the sentence, not to the address.
-const TRAILING = /[.,!?:;]+$/u
+const CANDIDATE = /(^|[\s("'״«-])(https?:\/\/\S+)/giu
+// Punctuation, quotes and hidden direction marks at the end belong to the sentence, not to the address.
+const TRAILING = new Set(['.', ',', '!', '?', ':', ';', '"', "'", '״', '»', '\u200E', '\u200F'])
 
-/** Cuts trailing punctuation, and a ")" that closes a "(" from outside the address. */
+/** Cuts trailing punctuation, and a ")" that closes a "(" from outside the address. Linear in the length. */
 function trimEnd(candidate: string): string {
-  let address = candidate
+  let opened = 0
+  let closed = 0
+  for (const char of candidate) {
+    if (char === '(') opened++
+    else if (char === ')') closed++
+  }
+  let end = candidate.length
   for (;;) {
-    const before = address
-    address = address.replace(TRAILING, '')
-    if (address.endsWith(')')) {
-      const opened = address.split('(').length - 1
-      const closed = address.split(')').length - 1
-      if (closed > opened) address = address.slice(0, -1)
-    }
-    if (address === before) return address
+    const last = candidate[end - 1]
+    if (TRAILING.has(last)) end--
+    else if (last === ')' && closed > opened) {
+      end--
+      closed--
+    } else return candidate.slice(0, end)
   }
 }
 
@@ -29,6 +33,8 @@ function safeHref(address: string): string | null {
   try {
     const url = new URL(address)
     if ((url.protocol !== 'https:' && url.protocol !== 'http:') || url.hostname === '') return null
+    // "https://google.com@evil.com" goes to evil.com: a known way to mislead.
+    if (url.username !== '' || url.password !== '') return null
     return url.href
   } catch {
     return null
@@ -51,4 +57,4 @@ export function linkify(text: string): Piece[] {
   return pieces
 }
 
-export const hasLink = (text: string) => linkify(text).some((piece) => 'href' in piece)
+export const hasLink = (pieces: Piece[]) => pieces.some((piece) => 'href' in piece)

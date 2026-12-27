@@ -1,11 +1,11 @@
-import { useEffect, useRef, useState } from 'react'
-import { Link, useNavigate } from 'react-router'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { Link, useMatch, useNavigate } from 'react-router'
 import { deletePost, likePost, MAX_POST_LENGTH, unlikePost, updatePost } from '../api/client'
 import { useMe } from '../api/meContext'
 import type { Post } from '../api/types'
 import { countText } from '../countText'
 import { errorMessage } from '../errorMessage'
-import { hasLink } from '../linkify'
+import { hasLink, linkify } from '../linkify'
 import { AuthorLine } from './AuthorLine'
 import { LinkifiedText } from './LinkifiedText'
 import { TextForm } from './TextForm'
@@ -19,6 +19,8 @@ const smallButton = 'min-h-11 rounded-md px-3 font-medium hover:bg-paper disable
 export function PostCard({ post, onChange, onDeleted }: Props) {
   const postUrl = `/posts/${post.id}`
   const navigate = useNavigate()
+  const onPostPage = useMatch(postUrl) !== null
+  const pieces = useMemo(() => linkify(post.content), [post.content])
   const { me } = useMe()
   const mine = me?.id === post.author.id
   const [mode, setMode] = useState<Mode>('view')
@@ -68,6 +70,13 @@ export function PostCard({ post, onChange, onDeleted }: Props) {
     }
   }
 
+  /** Like a click on a link: a new tab with Ctrl, Cmd or the middle button. Not while text is selected for copying. */
+  function openPost(event: React.MouseEvent) {
+    if (onPostPage || window.getSelection()?.toString()) return
+    if (event.ctrlKey || event.metaKey || event.button === 1) window.open(postUrl, '_blank', 'noopener')
+    else navigate(postUrl)
+  }
+
   return (
     <article className="rounded-xl bg-card p-4">
       <header className="flex items-start gap-2">
@@ -90,11 +99,12 @@ export function PostCard({ post, onChange, onDeleted }: Props) {
             if (text.trim() !== post.content) onChange(await updatePost(post.id, text))
             setMode('view')
           }} />
-      ) : hasLink(post.content) ? (
+      ) : hasLink(pieces) ? (
         // A link cannot sit inside another link, so here a click on the text (not on the address) opens the post.
         // The keyboard reaches the post through the comment count below.
-        <div className="mt-3 flex min-h-11 cursor-pointer items-center" onClick={() => navigate(postUrl)}>
-          <p dir="auto" className="whitespace-pre-wrap leading-relaxed wrap-anywhere"><LinkifiedText text={post.content} /></p>
+        <div className={`mt-3 flex min-h-11 items-center ${onPostPage ? '' : 'cursor-pointer'}`}
+          onClick={(event) => openPost(event)} onAuxClick={(event) => { if (event.button === 1) openPost(event) }}>
+          <p dir="auto" className="whitespace-pre-wrap leading-relaxed wrap-anywhere"><LinkifiedText text={post.content} pieces={pieces} /></p>
         </div>
       ) : (
         <Link to={postUrl} className="mt-3 flex min-h-11 items-center">

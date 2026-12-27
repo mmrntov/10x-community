@@ -37,6 +37,21 @@ describe('linkify', () => {
     }
   })
 
+  test('quotes and hidden direction marks at the end are left out', () => {
+    expect(links('"https://a.b"')).toEqual(['https://a.b'])
+    expect(links('https://a.b» ו-https://c.d\u200F')).toEqual(['https://a.b', 'https://c.d'])
+  })
+
+  test('an address with a user name before "@" stays text', () => {
+    expect(linkify('https://google.com@evil.com')).toEqual([{ text: 'https://google.com@evil.com' }])
+  })
+
+  test('many ")" at the end are quick', () => {
+    const start = performance.now()
+    expect(links(`https://a.b${')'.repeat(20_000)}`)).toEqual(['https://a.b'])
+    expect(performance.now() - start).toBeLessThan(200)
+  })
+
   test('two addresses in one text', () => {
     expect(links('https://a.b ו-https://c.d')).toEqual(['https://a.b', 'https://c.d'])
   })
