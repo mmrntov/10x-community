@@ -5,6 +5,7 @@
 - אפיון המוצר: `specs/product.md`
 - אפיון של כל שלב: `specs/stage-N.md`
 - תוצאות הבדיקות של כל שלב: `specs/stage-N-checks.md`
+- הרחבות שנוספו אחרי שלב 3: `specs/extras.md`, והתוצאות ב-`specs/extras-checks.md`
 
 ## הפעלה
 
