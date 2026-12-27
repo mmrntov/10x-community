@@ -1,0 +1,58 @@
+// Who liked a post (specs/extras.md, section 4). In the fixtures, p1 has likes from u1, u3 and u5, in that order.
+import { screen, waitFor, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { describe, expect, test } from 'vitest'
+import { requests, server } from '../test/fixtures'
+import { renderAt } from '../test/render'
+
+const card = (text: string) => screen.getAllByRole('article').find((item) => item.textContent?.includes(text))!
+const countButton = (post: HTMLElement) => within(post).getByRole('button', { name: /מי עשה לייק$/ })
+
+describe('who liked a post', () => {
+  test('a click on the count shows the people, the latest first, each a link to the profile. Another click closes', async () => {
+    renderAt('/')
+    await screen.findAllByRole('article')
+    const post = card('סיימתי היום את התרגיל')
+    await userEvent.click(countButton(post))
+    expect(countButton(post)).toHaveAttribute('aria-expanded', 'true')
+    const list = await within(post).findByRole('list', { name: 'מי עשה לייק' })
+    const links = within(list).getAllByRole('link')
+    expect(links.map((link) => link.getAttribute('href'))).toEqual(['/users/u5', '/users/u3', '/users/u1'])
+    expect(links[0]).toHaveTextContent('יוסי מזרחי')
+    await userEvent.click(countButton(post))
+    expect(within(post).queryByRole('list', { name: 'מי עשה לייק' })).toBeNull()
+  })
+
+  test('no likes: the count is plain text, not a button', async () => {
+    renderAt('/')
+    await screen.findAllByRole('article')
+    const post = card('מישהו יודע איך מריצים Prisma')
+    expect(within(post).getByTestId('like-count').tagName).toBe('SPAN')
+  })
+
+  test('an error shows "לא הצלחנו לטעון." and "ניסיון נוסף" loads the list', async () => {
+    renderAt('/')
+    await screen.findAllByRole('article')
+    const post = card('סיימתי היום את התרגיל')
+    server.failNext('GET', /\/likes$/)
+    await userEvent.click(countButton(post))
+    expect(await within(post).findByText('לא הצלחנו לטעון.')).toBeInTheDocument()
+    await userEvent.click(within(post).getByRole('button', { name: 'ניסיון נוסף' }))
+    expect(await within(post).findByRole('list', { name: 'מי עשה לייק' })).toBeInTheDocument()
+  })
+
+  test('after I remove my like, the open list loads again without me', async () => {
+    renderAt('/')
+    await screen.findAllByRole('article')
+    const post = card('Just shipped my first')
+    await userEvent.click(countButton(post))
+    await within(post).findByRole('list', { name: 'מי עשה לייק' })
+    await userEvent.click(within(post).getByRole('button', { name: /^לייק לפוסט/ }))
+    await within(post).findByText('לייק אחד')
+    await waitFor(() => {
+      const list = within(post).getByRole('list', { name: 'מי עשה לייק' })
+      expect(within(list).getAllByRole('link').map((link) => link.getAttribute('href'))).toEqual(['/users/u2'])
+    })
+    expect(requests.filter((line) => line === 'GET /api/posts/p4/likes')).toHaveLength(2)
+  })
+})

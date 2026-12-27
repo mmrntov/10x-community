@@ -1,7 +1,7 @@
 import { Router } from 'express'
 import { userIdOf } from '../auth/requireUser.ts'
 import { prisma } from '../db.ts'
-import { insertForPost, requirePost } from '../posts.ts'
+import { authorFields, insertForPost, requirePost } from '../posts.ts'
 
 export const likesRouter = Router()
 
@@ -31,4 +31,19 @@ likesRouter.delete('/posts/:id/like', async (request, response) => {
   const me = userIdOf(request)
   await prisma.like.deleteMany({ where: { postId, userId: me } })
   response.json(await likeState(postId, me))
+})
+
+/** Who liked a post, the latest like first (specs/extras.md, section 4). Only name and picture, never an email. */
+export const LIKE_LIST_LIMIT = 200
+
+likesRouter.get('/posts/:id/likes', async (request, response) => {
+  const postId = request.params.id
+  await requirePost(postId)
+  const likes = await prisma.like.findMany({
+    where: { postId },
+    orderBy: [{ createdAt: 'desc' }, { userId: 'desc' }],
+    take: LIKE_LIST_LIMIT,
+    select: { user: { select: authorFields } },
+  })
+  response.json({ items: likes.map((like) => like.user) })
 })
