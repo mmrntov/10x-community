@@ -1,9 +1,17 @@
 import { describe, expect, test, vi } from 'vitest'
 import { server } from '../test/fixtures'
-import { getFeed } from './client'
+import { getFeed, requestTimeout, TIMEOUT_MESSAGE } from './client'
 import { onSessionExpired, TOKEN_KEY } from './token'
 
 const expired401 = { status: 401, body: { error: { code: 'unauthorized', message: 'צריך להתחבר.' } } }
+
+describe('a server that does not answer', () => {
+  test('stops waiting after the timeout, with its own message', async () => {
+    requestTimeout.ms = 50
+    server.hold()
+    await expect(getFeed()).rejects.toThrow(TIMEOUT_MESSAGE)
+  })
+})
 
 describe('a 401 from the server', () => {
   test('clears the token and reports an expired sign-in', async () => {

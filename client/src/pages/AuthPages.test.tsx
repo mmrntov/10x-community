@@ -2,6 +2,7 @@
 import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, test } from 'vitest'
+import { requestTimeout } from '../api/client'
 import { TOKEN_KEY } from '../api/token'
 import { INVITE_CODE, LOGIN, requests, server } from '../test/fixtures'
 import { renderAt } from '../test/render'
@@ -42,6 +43,33 @@ describe('a guest', () => {
     expect(field('סיסמה')).toHaveValue('')
     // A failed sign-in is not an expired one.
     expect(screen.queryByText('פג תוקף ההתחברות. התחברו שוב.')).toBeNull()
+  })
+})
+
+describe('a server that does not answer', () => {
+  test('sign-in: the button comes back, with a message', async () => {
+    signedOut()
+    requestTimeout.ms = 50
+    renderAt('/login')
+    server.hold()
+    await fillLogin(LOGIN.email, LOGIN.password)
+    expect(await screen.findByText('השרת לא ענה. נסו שוב.')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'התחברות' })).toBeEnabled()
+  })
+
+  test('sign-up: the button comes back, with a message, and the fields stay', async () => {
+    signedOut()
+    requestTimeout.ms = 50
+    renderAt('/register')
+    server.hold()
+    await userEvent.type(field('שם'), 'חברה חדשה')
+    await userEvent.type(field('דואר'), 'new-member@example.com')
+    await userEvent.type(field('סיסמה'), 'a-long-made-up-password')
+    await userEvent.type(field('קוד הזמנה'), INVITE_CODE)
+    await userEvent.click(screen.getByRole('button', { name: 'הרשמה' }))
+    expect(await screen.findByText('השרת לא ענה. נסו שוב.')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'הרשמה' })).toBeEnabled()
+    expect(field('קוד הזמנה')).toHaveValue(INVITE_CODE)
   })
 })
 
