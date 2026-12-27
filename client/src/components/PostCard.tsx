@@ -43,11 +43,6 @@ export function PostCard({ post, onChange, onDeleted }: Props) {
     previous.current = mode
   }, [mode])
 
-  // With no likes left the list closes, so a later like does not open it by itself.
-  useEffect(() => {
-    if (post.likeCount === 0) setShowLikes(false)
-  }, [post.likeCount])
-
   // The count changes at once. If the server fails, it goes back and a message shows.
   async function toggleLike() {
     if (sending) return
@@ -55,9 +50,15 @@ export function PostCard({ post, onChange, onDeleted }: Props) {
     const liked = !post.likedByMe
     setError(null)
     setSending(true)
-    onChange({ ...post, likedByMe: liked, likeCount: post.likeCount + (liked ? 1 : -1) })
+    const likeCount = post.likeCount + (liked ? 1 : -1)
+    // With no likes left the list closes, so a later like does not open it by itself.
+    if (likeCount === 0) setShowLikes(false)
+    onChange({ ...post, likedByMe: liked, likeCount })
     try {
-      onChange({ ...before, ...(await (liked ? likePost(post.id) : unlikePost(post.id))) })
+      const saved = await (liked ? likePost(post.id) : unlikePost(post.id))
+      // Others may have removed theirs in the meantime, so the server's count can also be 0.
+      if (saved.likeCount === 0) setShowLikes(false)
+      onChange({ ...before, ...saved })
     } catch (failure) {
       onChange(before)
       setError(errorMessage(failure))
