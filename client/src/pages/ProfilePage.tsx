@@ -1,5 +1,6 @@
-import { useParams } from 'react-router'
+import { Link, useParams } from 'react-router'
 import { getUser, getUserPosts } from '../api/client'
+import { useMe } from '../api/meContext'
 import type { Page, Post, Profile } from '../api/types'
 import { useLoad } from '../api/useLoad'
 import { Avatar } from '../components/Avatar'
@@ -22,6 +23,7 @@ export function ProfilePage() {
 
 function ProfileScreen({ user, page, update }: Data & { update: (change: (data: Data) => Data) => void }) {
   useTitle(user.name)
+  const { me } = useMe()
   // A late answer (a next page, a delete) after moving to another profile must not change that one.
   const change = (apply: (data: Data) => Data) => update((data) => (data.user.id === user.id ? apply(data) : data))
   const setPage = (next: (page: Page<Post>) => Page<Post>) => change((data) => ({ ...data, page: next(data.page) }))
@@ -36,6 +38,9 @@ function ProfileScreen({ user, page, update }: Data & { update: (change: (data: 
           <p data-testid="post-count" className="mt-1 text-sm text-muted">
             {countText(user.postCount, 'פוסט אחד', 'פוסטים')}
           </p>
+          {me?.id === user.id && (
+            <Link to="/settings/profile" className="mt-1 inline-flex min-h-11 items-center font-medium text-brand underline underline-offset-4">עריכת פרופיל</Link>
+          )}
         </div>
       </section>
       <h2 className="mb-3 text-lg font-semibold">פוסטים</h2>

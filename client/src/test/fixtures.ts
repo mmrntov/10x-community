@@ -83,6 +83,8 @@ const likes: Like[] = [
 type Post = { id: string; authorId: string; content: string; createdAt: string; updatedAt: string }
 type Answer = { status: number; body?: unknown }
 
+// The original users, so a profile edit in one test does not reach the next.
+const originalUsers = users.map((user) => ({ ...user }))
 let state = fresh()
 let extraUsers: User[] = []
 const allUsers = () => [...users, ...extraUsers]
@@ -106,6 +108,7 @@ function fresh() {
 /** Controls for tests. `reset` runs after every test (test/setup.ts). */
 export const server = {
   reset() {
+    users.splice(0, users.length, ...originalUsers.map((user) => ({ ...user })))
     state = fresh()
     extraUsers = []
     failures = []
@@ -204,7 +207,7 @@ function signIn(userId: string, status = 200): Answer {
   return { status, body: { token, user: me(userId) } }
 }
 
-type Body = { content?: unknown; email?: unknown; password?: unknown; name?: unknown; inviteCode?: unknown; credential?: unknown }
+type Body = { content?: unknown; email?: unknown; password?: unknown; name?: unknown; inviteCode?: unknown; credential?: unknown; avatarUrl?: unknown; bio?: unknown; currentPassword?: unknown; newPassword?: unknown }
 
 /** Sign-up and sign-in, like the real server (specs/stage-3.md). */
 function authAnswer(method: string, path: string, body: Body, token: string | null): Answer | null {
@@ -258,6 +261,26 @@ function answer(method: string, url: URL, body: Body, token: string | null): Ans
 
   if (method === 'GET' && route('/me')) {
     return { status: 200, body: me(ME) }
+  }
+  // Like the real server for the checks the screens show; it does not count lengths or attempts.
+  if (method === 'PATCH' && route('/me')) {
+    const current = allUsers().find((item) => item.id === ME)!
+    const name = body.name === undefined ? current.name : String(body.name).trim()
+    if (!name) return { status: 400, body: errorBody('validation', 'צריך לכתוב שם.') }
+    // A field that is not sent stays as it is.
+    const avatar = body.avatarUrl === undefined ? current.avatarUrl : String(body.avatarUrl).trim() || null
+    if (avatar && !avatar.startsWith('https://') && avatar !== current.avatarUrl) {
+      return { status: 400, body: errorBody('validation', 'קישור התמונה צריך להתחיל ב-https://.') }
+    }
+    const bio = body.bio === undefined ? current.bio : String(body.bio).trim() || null
+    Object.assign(current, { name, avatarUrl: avatar, bio })
+    return { status: 200, body: me(ME) }
+  }
+  if (method === 'PUT' && route('/me/password')) {
+    if (body.currentPassword !== LOGIN.password) return { status: 403, body: errorBody('forbidden', 'הסיסמה הנוכחית שגויה.') }
+    if (String(body.newPassword ?? '').length < 8) return { status: 400, body: errorBody('validation', 'הסיסמה צריכה להיות באורך 8 תווים לפחות.') }
+    for (const [token, userId] of state.tokens) if (userId === ME) state.tokens.delete(token)
+    return { status: 200, body: { token: (signIn(ME).body as { token: string }).token } }
   }
   if (method === 'GET' && (match = route('/users/([^/]+)'))) {
     const user = allUsers().find((item) => item.id === match![0])

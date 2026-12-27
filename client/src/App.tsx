@@ -2,6 +2,7 @@ import { Route, Routes } from 'react-router'
 import { MeProvider } from './api/me'
 import { GuestOnly, RequireSignIn } from './auth/guards'
 import { Layout } from './components/Layout'
+import { EditProfilePage } from './pages/EditProfilePage'
 import { FeedPage } from './pages/FeedPage'
 import { LoginPage } from './pages/LoginPage'
 import { NotFound } from './pages/NotFound'
@@ -23,6 +24,7 @@ export default function App() {
             <Route index element={<FeedPage />} />
             <Route path="posts/:id" element={<PostPage />} />
             <Route path="users/:id" element={<ProfilePage />} />
+            <Route path="settings/profile" element={<EditProfilePage />} />
             <Route path="*" element={<NotFound />} />
           </Route>
         </Route>

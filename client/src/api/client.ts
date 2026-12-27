@@ -74,6 +74,10 @@ const id = (value: string) => encodeURIComponent(value)
 const withCursor = (cursor?: string | null) => (cursor ? `?cursor=${encodeURIComponent(cursor)}` : '')
 
 export const getMe = () => request<Me>('GET', '/me')
+export type ProfileChanges = { name: string; avatarUrl: string; bio: string }
+export const updateMe = (changes: ProfileChanges) => request<Me>('PATCH', '/me', changes)
+export const changePassword = (currentPassword: string, newPassword: string) =>
+  request<{ token: string }>('PUT', '/me/password', { currentPassword, newPassword })
 
 export type Registration = { name: string; email: string; password: string; inviteCode: string }
 export const register = (details: Registration) => request<AuthResult>('POST', '/auth/register', details)
