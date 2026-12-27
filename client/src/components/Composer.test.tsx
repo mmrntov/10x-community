@@ -97,13 +97,14 @@ describe('liking', () => {
     await openFeed()
     const card = screen.getAllByRole('article')[5]
     const button = within(card).getByRole('button', { name: /^לייק לפוסט/ })
-    const count = within(card).getByTestId('like-count')
-    expect(count).toHaveTextContent('0 לייקים')
+    // Looked up each time: with likes, the count becomes a button that opens the list (specs/extras.md).
+    const count = () => within(card).getByTestId('like-count')
+    expect(count()).toHaveTextContent('0 לייקים')
     await userEvent.click(button)
-    expect(count).toHaveTextContent('לייק אחד')
+    expect(count()).toHaveTextContent('לייק אחד')
     expect(button).toHaveAttribute('aria-pressed', 'true')
     await userEvent.click(button)
-    expect(count).toHaveTextContent('0 לייקים')
+    expect(count()).toHaveTextContent('0 לייקים')
     expect(button).toHaveAttribute('aria-pressed', 'false')
     expect(requests).toEqual(expect.arrayContaining(['PUT /api/posts/p6/like', 'DELETE /api/posts/p6/like']))
   })

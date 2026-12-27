@@ -146,6 +146,13 @@ export const server = {
       state.posts.push({ id: `old${i}`, authorId, content: `פוסט ישן ${i}`, createdAt: time, updatedAt: time })
     }
   },
+  /** Many likes on a post, from extra users. */
+  addLikes(postId: string, count: number) {
+    for (let i = 0; i < count; i++) {
+      extraUsers.push({ id: `liker${i}`, name: `אוהד ${i}`, avatarUrl: null, bio: null })
+      state.likes.push({ postId, userId: `liker${i}` })
+    }
+  },
   /** Adds a post with this text at the top of the feed. */
   addPost(content: string, authorId = 'u2') {
     const time = new Date().toISOString()
@@ -401,6 +408,13 @@ function answer(method: string, url: URL, body: Body, token: string | null): Ans
     if (comment.authorId !== ME && findPost(comment.postId)?.authorId !== ME) return forbidden
     state.comments = state.comments.filter((item) => item.id !== comment.id)
     return { status: 204 }
+  }
+  if (method === 'GET' && (match = route('/posts/([^/]+)/likes'))) {
+    const postId = match[0]
+    if (!findPost(postId)) return notFound
+    // Likes are kept in the order they were made, so the latest is last.
+    const items = state.likes.filter((like) => like.postId === postId).toReversed().slice(0, 200).map((like) => author(like.userId))
+    return { status: 200, body: { items } }
   }
   if ((match = route('/posts/([^/]+)/like'))) {
     const postId = match[0]

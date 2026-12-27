@@ -42,6 +42,7 @@ const endpoints = () => [
   ['GET', '/api/posts'],
   ['GET', `/api/posts/${post.id}`],
   ['GET', `/api/posts/${post.id}/comments`],
+  ['GET', `/api/posts/${post.id}/likes`],
   ['GET', `/api/users/${author.id}`],
   ['GET', `/api/users/${author.id}/posts`],
   ['POST', '/api/posts', { content: 'אורח' }],

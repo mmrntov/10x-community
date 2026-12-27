@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useId, useMemo, useRef, useState } from 'react'
 import { Link, useMatch, useNavigate } from 'react-router'
 import { deletePost, likePost, MAX_POST_LENGTH, unlikePost, updatePost } from '../api/client'
 import { useMe } from '../api/meContext'
@@ -7,6 +7,7 @@ import { countText } from '../countText'
 import { errorMessage } from '../errorMessage'
 import { hasLink, linkify } from '../linkify'
 import { AuthorLine } from './AuthorLine'
+import { LikeList } from './LikeList'
 import { LinkifiedText } from './LinkifiedText'
 import { TextForm } from './TextForm'
 
@@ -21,6 +22,10 @@ export function PostCard({ post, onChange, onDeleted }: Props) {
   const navigate = useNavigate()
   const onPostPage = useMatch(postUrl) !== null
   const pieces = useMemo(() => linkify(post.content), [post.content])
+  const [showLikes, setShowLikes] = useState(false)
+  // Goes up when the server has saved a like or its removal, so an open list loads again only then.
+  const [likesVersion, setLikesVersion] = useState(0)
+  const likesId = useId()
   const { me } = useMe()
   const mine = me?.id === post.author.id
   const [mode, setMode] = useState<Mode>('view')
@@ -38,6 +43,11 @@ export function PostCard({ post, onChange, onDeleted }: Props) {
     previous.current = mode
   }, [mode])
 
+  // With no likes left the list closes, so a later like does not open it by itself.
+  useEffect(() => {
+    if (post.likeCount === 0) setShowLikes(false)
+  }, [post.likeCount])
+
   // The count changes at once. If the server fails, it goes back and a message shows.
   async function toggleLike() {
     if (sending) return
@@ -53,6 +63,7 @@ export function PostCard({ post, onChange, onDeleted }: Props) {
       setError(errorMessage(failure))
     } finally {
       setSending(false)
+      setLikesVersion((version) => version + 1)
     }
   }
 
@@ -133,11 +144,22 @@ export function PostCard({ post, onChange, onDeleted }: Props) {
           </svg>
           לייק
         </button>
-        <span data-testid="like-count" className="px-1">{countText(post.likeCount, 'לייק אחד', 'לייקים')}</span>
+        {post.likeCount > 0 ? (
+          <button type="button" data-testid="like-count" aria-expanded={showLikes} aria-controls={showLikes ? likesId : undefined}
+            aria-label={`${countText(post.likeCount, 'לייק אחד', 'לייקים')}: מי עשה לייק`}
+            onClick={() => setShowLikes((open) => !open)}
+            className="flex min-h-11 items-center rounded-md px-1 hover:bg-paper hover:underline">
+            {countText(post.likeCount, 'לייק אחד', 'לייקים')}
+          </button>
+        ) : (
+          <span data-testid="like-count" className="px-1">{countText(post.likeCount, 'לייק אחד', 'לייקים')}</span>
+        )}
         <Link to={postUrl} data-testid="comment-count" className="ms-auto flex min-h-11 items-center px-2 hover:underline">
           {countText(post.commentCount, 'תגובה אחת', 'תגובות')}
         </Link>
       </footer>
+      {/* A new key after the server answered a like, so an open list loads again and matches the count. */}
+      {showLikes && post.likeCount > 0 && <LikeList key={likesVersion} id={likesId} postId={post.id} likeCount={post.likeCount} />}
       {error && mode !== 'confirm-delete' && <p role="alert" className="text-sm font-medium text-danger">{error}</p>}
     </article>
   )

@@ -1,6 +1,6 @@
 // The only place screens get data from: every call goes to the server under /api (specs/stage-2.md).
 import { clearToken, getToken, sessionExpired } from './token'
-import type { AuthResult, Comment, FollowState, LikeState, Me, Page, Post, Profile } from './types'
+import type { AuthResult, Author, Comment, FollowState, LikeState, Me, Page, Post, Profile } from './types'
 
 export const MAX_POST_LENGTH = 2000
 export const MAX_COMMENT_LENGTH = 1000
@@ -109,6 +109,7 @@ export const getComments = async (postId: string) =>
   (await request<Raw<Comment>[]>('GET', `/posts/${id(postId)}/comments`)).map(toComment)
 export const createComment = async (postId: string, content: string) =>
   toComment(await request('POST', `/posts/${id(postId)}/comments`, { content }))
+export const getLikes = (postId: string) => request<{ items: Author[] }>('GET', `/posts/${id(postId)}/likes`)
 export const updateComment = async (commentId: string, content: string) =>
   toComment(await request('PATCH', `/comments/${id(commentId)}`, { content }))
 export const deleteComment = (commentId: string) => request<void>('DELETE', `/comments/${id(commentId)}`)
