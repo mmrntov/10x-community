@@ -149,7 +149,7 @@ describe('a member', () => {
   test('"יציאה" tells the server, deletes the token and shows sign-in', async () => {
     renderAt('/')
     await screen.findAllByRole('article')
-    await userEvent.click(within(screen.getByRole('navigation')).getByRole('button', { name: 'יציאה' }))
+    await userEvent.click(within(screen.getByRole('navigation', { name: 'ניווט ראשי' })).getByRole('button', { name: 'יציאה' }))
     expect(await screen.findByRole('heading', { name: 'התחברות' })).toBeInTheDocument()
     expect(sessionStorage.getItem(TOKEN_KEY)).toBeNull()
     expect(requests).toContain('POST /api/auth/logout')
@@ -159,7 +159,7 @@ describe('a member', () => {
     renderAt('/')
     await screen.findAllByRole('article')
     server.goDown()
-    await userEvent.click(within(screen.getByRole('navigation')).getByRole('button', { name: 'יציאה' }))
+    await userEvent.click(within(screen.getByRole('navigation', { name: 'ניווט ראשי' })).getByRole('button', { name: 'יציאה' }))
     expect(await screen.findByRole('heading', { name: 'התחברות' })).toBeInTheDocument()
     expect(sessionStorage.getItem(TOKEN_KEY)).toBeNull()
   })

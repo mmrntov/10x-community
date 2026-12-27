@@ -1,9 +1,10 @@
 // The shapes the server returns (specs/stage-2.md, "API contract"). Times arrive as text and become dates in client.ts.
 export type Author = { id: string; name: string; avatarUrl: string | null }
 export type User = Author & { bio: string | null }
-export type Profile = User & { postCount: number }
+export type Profile = User & { postCount: number; followerCount: number; followingCount: number; followedByMe: boolean }
+export type FollowState = Pick<Profile, 'followerCount' | 'followedByMe'>
 /** The signed-in user, with details only they see. */
-export type Me = User & { email: string | null; hasPassword: boolean }
+export type Me = User & { email: string | null; hasPassword: boolean; followingCount: number }
 export type AuthResult = { token: string; user: Me }
 
 export type Post = {

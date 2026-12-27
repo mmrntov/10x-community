@@ -34,7 +34,7 @@ describe('registration', () => {
     expect(response.status).toBe(201)
     expect(response.body).toEqual({
       token: expect.stringMatching(/^[\w-]+\.[\w-]+\.[\w-]+$/),
-      user: { id: expect.any(String), name: 'חברה חדשה', avatarUrl: null, bio: null, email, hasPassword: true },
+      user: { id: expect.any(String), name: 'חברה חדשה', avatarUrl: null, bio: null, email, hasPassword: true, followingCount: 0 },
     })
     const row = await prisma.user.findUniqueOrThrow({ where: { id: response.body.user.id } })
     expect(row.passwordHash).toMatch(/^\$argon2id\$/)

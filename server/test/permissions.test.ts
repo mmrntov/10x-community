@@ -30,6 +30,7 @@ const counts = async () =>
     prisma.post.count({ where: { content: 'אורח' } }),
     prisma.comment.count({ where: { postId: post.id } }),
     prisma.like.count({ where: { postId: post.id } }),
+    prisma.follow.count({ where: { followingId: { in: [author.id, stranger.id] } } }),
   ])
 
 /** Every endpoint that needs a token. Paths use the test post, comment and user. */
@@ -50,6 +51,9 @@ const endpoints = () => [
   ['DELETE', `/api/comments/${comment.id}`],
   ['PUT', `/api/posts/${post.id}/like`],
   ['DELETE', `/api/posts/${post.id}/like`],
+  ['PUT', `/api/users/${author.id}/follow`],
+  ['DELETE', `/api/users/${author.id}/follow`],
+  ['GET', '/api/feed/following'],
   ['GET', '/api/no-such-address'],
 ] as const
 
@@ -171,6 +175,28 @@ describe('another member', () => {
     expect(created1.body.author.id).toBe(stranger.id)
     const reply = await api.post(`/api/posts/${post.id}/comments`).send({ content: 'ניסיון', authorId: author.id })
     expect(reply.body.author.id).toBe(stranger.id)
+  })
+
+  test("a follow is the token's user's: a followerId in the body changes nothing for that user", async () => {
+    await (await as(stranger.id)).put(`/api/users/${author.id}/follow`).send({ followerId: author.id, followingId: stranger.id })
+    expect(await prisma.follow.count({ where: { followerId: stranger.id, followingId: author.id } })).toBe(1)
+    expect(await prisma.follow.count({ where: { followerId: author.id } })).toBe(0)
+    await prisma.follow.create({ data: { followerId: author.id, followingId: stranger.id } })
+    await (await as(stranger.id)).delete(`/api/users/${author.id}/follow`).send({ followerId: author.id })
+    expect(await prisma.follow.count({ where: { followerId: author.id, followingId: stranger.id } })).toBe(1)
+  })
+
+  test("the following feed is the token's user", async () => {
+    // The stranger follows the author; the author follows only the stranger, who has no posts.
+    await (await as(stranger.id)).put(`/api/users/${author.id}/follow`)
+    await prisma.follow.createMany({ data: [{ followerId: author.id, followingId: stranger.id }], skipDuplicates: true })
+    const strangersFeed = await (await as(stranger.id)).get('/api/feed/following')
+    expect(strangersFeed.body.items.map((p: { id: string }) => p.id)).toContain(post.id)
+    // The author asks for the stranger's Feed by every name that could be in a request: still the author's own.
+    const authorsFeed = await (await as(author.id)).get('/api/feed/following').query({ userId: stranger.id, followerId: stranger.id })
+    expect(authorsFeed.status).toBe(200)
+    expect(authorsFeed.body.items.map((p: { id: string }) => p.id)).not.toContain(post.id)
+    expect(authorsFeed.body.items.every((p: { author: { id: string } }) => p.author.id === stranger.id)).toBe(true)
   })
 
   test("a like is the token's user's: a userId in the body changes nothing for that user", async () => {

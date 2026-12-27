@@ -90,6 +90,7 @@ let extraUsers: User[] = []
 const allUsers = () => [...users, ...extraUsers]
 let failures: { method: string; path: RegExp; answer: Answer }[] = []
 let gate: Promise<void> | null = null
+let gateFor: RegExp | undefined
 let down = false
 /** Every request the screens made, as "METHOD /path". */
 export const requests: string[] = []
@@ -102,6 +103,8 @@ function fresh() {
     likes: likes.map((like) => ({ ...like })),
     nextId: 1,
     tokens: new Map<string, string>([[START_TOKEN, 'u1']]),
+    // u1 follows u2 at the start.
+    follows: [{ followerId: 'u1', followingId: 'u2' }],
   }
 }
 
@@ -113,6 +116,7 @@ export const server = {
     extraUsers = []
     failures = []
     gate = null
+    gateFor = undefined
     down = false
     requests.length = 0
   },
@@ -128,9 +132,11 @@ export const server = {
     down = false
   },
   /** Requests wait until the returned function is called, to see the loading state. */
-  hold() {
+  /** Requests wait until the returned function is called. With a pattern, only matching requests wait. */
+  hold(only?: RegExp) {
     let release = () => {}
-    gate = new Promise((resolve) => (release = () => { gate = null; resolve() }))
+    gate = new Promise((resolve) => (release = () => { gate = null; gateFor = undefined; resolve() }))
+    gateFor = only
     return release
   },
   /** Adds older posts by an author, to get more than one page. */
@@ -143,6 +149,10 @@ export const server = {
   /** Every token stops working, as when it expires: the next request gets 401. */
   expireTokens() {
     state.tokens.clear()
+  },
+  /** Who follows whom, instead of the start (u1 follows u2). */
+  setFollows(follows: { followerId: string; followingId: string }[]) {
+    state.follows = follows
   },
   /** Removes every post, for the empty feed. */
   removeAllPosts() {
@@ -199,7 +209,16 @@ function contentError(content: unknown, max: number): Answer | null {
 }
 
 const unauthorized: Answer = { status: 401, body: errorBody('unauthorized', 'צריך להתחבר.') }
-const me = (id: string) => ({ ...allUsers().find((user) => user.id === id)!, email: id === 'u1' ? LOGIN.email : `${id}@example.com`, hasPassword: true })
+const me = (id: string) => ({
+  ...allUsers().find((user) => user.id === id)!,
+  email: id === 'u1' ? LOGIN.email : `${id}@example.com`,
+  hasPassword: true,
+  followingCount: state.follows.filter((item) => item.followerId === id).length,
+})
+const followState = (id: string) => ({
+  followerCount: state.follows.filter((item) => item.followingId === id).length,
+  followedByMe: state.follows.some((item) => item.followerId === ME && item.followingId === id),
+})
 
 function signIn(userId: string, status = 200): Answer {
   const token = `fake-token-${userId}-${state.nextId++}`
@@ -285,13 +304,38 @@ function answer(method: string, url: URL, body: Body, token: string | null): Ans
   if (method === 'GET' && (match = route('/users/([^/]+)'))) {
     const user = allUsers().find((item) => item.id === match![0])
     if (!user) return notFound
-    return { status: 200, body: { ...user, postCount: state.posts.filter((post) => post.authorId === user.id).length } }
+    return {
+      status: 200,
+      body: {
+        ...user,
+        postCount: state.posts.filter((post) => post.authorId === user.id).length,
+        followingCount: state.follows.filter((item) => item.followerId === user.id).length,
+        ...followState(user.id),
+      },
+    }
   }
   if (method === 'GET' && (match = route('/users/([^/]+)/posts'))) {
     if (!allUsers().some((user) => user.id === match![0])) return notFound
     return page(state.posts.filter((post) => post.authorId === match![0]), cursor)
   }
   if (method === 'GET' && route('/posts')) return page(state.posts, cursor)
+  if (method === 'GET' && route('/feed/following')) {
+    const followed = new Set(state.follows.filter((item) => item.followerId === ME).map((item) => item.followingId))
+    return page(state.posts.filter((post) => followed.has(post.authorId)), cursor)
+  }
+  if ((match = route('/users/([^/]+)/follow'))) {
+    const target = match[0]
+    if (!allUsers().some((user) => user.id === target)) return notFound
+    if (method === 'PUT') {
+      if (target === ME) return { status: 400, body: errorBody('validation', 'אי אפשר לעקוב אחרי עצמך.') }
+      if (!followState(target).followedByMe) state.follows.push({ followerId: ME, followingId: target })
+      return { status: 200, body: followState(target) }
+    }
+    if (method === 'DELETE') {
+      state.follows = state.follows.filter((item) => !(item.followerId === ME && item.followingId === target))
+      return { status: 200, body: followState(target) }
+    }
+  }
   if (method === 'POST' && route('/posts')) {
     const problem = contentError(body.content, 2000)
     if (problem) return problem
@@ -363,7 +407,7 @@ export async function fakeFetch(input: RequestInfo | URL, init: RequestInit = {}
   const url = new URL(String(input), 'http://localhost')
   const method = (init.method ?? 'GET').toUpperCase()
   requests.push(`${method} ${url.pathname}${url.search}`)
-  if (gate) {
+  if (gate && (!gateFor || gateFor.test(`${url.pathname}${url.search}`))) {
     // Like a real request: a timeout stops the wait.
     const signal = init.signal
     await Promise.race([

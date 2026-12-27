@@ -14,13 +14,24 @@ usersRouter.get('/me', async (request, response) => {
 })
 
 usersRouter.get('/users/:id', async (request, response) => {
+  const me = userIdOf(request)
   const user = await prisma.user.findUnique({
     where: { id: request.params.id },
-    select: { ...userFields, _count: { select: { posts: true } } },
+    select: {
+      ...userFields,
+      _count: { select: { posts: true, followers: true, following: true } },
+      followers: { where: { followerId: me }, select: { followerId: true } },
+    },
   })
   if (!user) throw notFound()
-  const { _count, ...rest } = user
-  response.json({ ...rest, postCount: _count.posts })
+  const { _count, followers, ...rest } = user
+  response.json({
+    ...rest,
+    postCount: _count.posts,
+    followerCount: _count.followers,
+    followingCount: _count.following,
+    followedByMe: followers.length > 0,
+  })
 })
 
 usersRouter.get('/users/:id/posts', async (request, response) => {
